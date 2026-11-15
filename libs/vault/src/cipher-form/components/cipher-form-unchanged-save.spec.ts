@@ -26,6 +26,7 @@ import { SdkService } from "@bitwarden/common/platform/abstractions/sdk/sdk.serv
 import { CipherId, CollectionId, OrganizationId, UserId } from "@bitwarden/common/types/guid";
 import { CipherArchiveService } from "@bitwarden/common/vault/abstractions/cipher-archive.service";
 import { CipherService } from "@bitwarden/common/vault/abstractions/cipher.service";
+import { VaultSettingsService } from "@bitwarden/common/vault/abstractions/vault-settings/vault-settings.service";
 import { CipherType } from "@bitwarden/common/vault/enums";
 import { Cipher } from "@bitwarden/common/vault/models/domain/cipher";
 import { CipherView } from "@bitwarden/common/vault/models/view/cipher.view";
@@ -183,6 +184,7 @@ describe("CipherFormComponent saved without changes", () => {
         { provide: CipherAuthorizationService, useValue: cipherAuthorizationService },
         { provide: SdkService, useValue: sdkService },
         { provide: CipherService, useValue: mock<CipherService>() },
+        { provide: VaultSettingsService, useValue: { defaultLoginUsername$: of(null) } },
         { provide: EventCollectionService, useValue: mock<EventCollectionService>() },
         { provide: AuditService, useValue: mock<AuditService>() },
         { provide: CipherFormGenerationService, useValue: mock<CipherFormGenerationService>() },

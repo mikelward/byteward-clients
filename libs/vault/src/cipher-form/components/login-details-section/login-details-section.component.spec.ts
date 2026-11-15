@@ -18,6 +18,7 @@ import { PlatformUtilsService } from "@bitwarden/common/platform/abstractions/pl
 import { mockAccountServiceWith } from "@bitwarden/common/spec";
 import { UserId } from "@bitwarden/common/types/guid";
 import { TotpService } from "@bitwarden/common/vault/abstractions/totp.service";
+import { VaultSettingsService } from "@bitwarden/common/vault/abstractions/vault-settings/vault-settings.service";
 import { Cipher } from "@bitwarden/common/vault/models/domain/cipher";
 import { CipherView } from "@bitwarden/common/vault/models/view/cipher.view";
 import { Fido2CredentialView } from "@bitwarden/common/vault/models/view/fido2-credential.view";
@@ -61,6 +62,7 @@ describe("LoginDetailsSectionComponent", () => {
   let i18nService: MockProxy<I18nService>;
   let configService: MockProxy<ConfigService>;
   let dialogService: MockProxy<DialogService>;
+  let defaultLoginUsername$: BehaviorSubject<string | null>;
   let nudgesService: MockProxy<NudgesService>;
   let premiumUpgradeNudgeService: MockProxy<PremiumUpgradeNudgeService>;
   let upgradePathsFlag$: BehaviorSubject<boolean>;
@@ -97,6 +99,7 @@ describe("LoginDetailsSectionComponent", () => {
       flag === FeatureFlag.PM42214_FeatureBasedUpgradePaths ? upgradePathsFlag$ : of(false),
     );
     dialogService = mock<DialogService>();
+    defaultLoginUsername$ = new BehaviorSubject<string | null>(null);
     nudgesService = mock<NudgesService>();
     nudgesService.showNudgeSpotlight$.mockReturnValue(showTotpNudge$);
     premiumUpgradeNudgeService = mock<PremiumUpgradeNudgeService>();
@@ -117,6 +120,7 @@ describe("LoginDetailsSectionComponent", () => {
         { provide: I18nService, useValue: i18nService },
         { provide: ConfigService, useValue: configService },
         { provide: EventCollectionService, useValue: { collect } },
+        { provide: VaultSettingsService, useValue: { defaultLoginUsername$ } },
         { provide: AccountService, useValue: mockAccountServiceWith(userId) },
         {
           provide: BillingAccountProfileStateService,
@@ -221,6 +225,51 @@ describe("LoginDetailsSectionComponent", () => {
       password: "new-password",
       totp: "original-totp",
     });
+  });
+
+  describe("default login username", () => {
+    beforeEach(() => {
+      component.loginDetailsForm.reset();
+      cipherFormContainer.config.initialValues = undefined;
+    });
+
+    it("prefills the username of a new login with the default username", fakeAsync(() => {
+      defaultLoginUsername$.next("me@example.com");
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.loginDetailsForm.controls.username.value).toBe("me@example.com");
+    }));
+
+    it("leaves the username empty when no default username is set", fakeAsync(() => {
+      component.ngOnInit();
+      tick();
+
+      expect(component.loginDetailsForm.controls.username.value).toBe("");
+    }));
+
+    it("prefers an initial username over the default username", fakeAsync(() => {
+      defaultLoginUsername$.next("me@example.com");
+      cipherFormContainer.config.initialValues = { username: "from-page" };
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.loginDetailsForm.controls.username.value).toBe("from-page");
+    }));
+
+    it("does not apply the default username when editing an existing login", fakeAsync(() => {
+      defaultLoginUsername$.next("me@example.com");
+      getInitialCipherView.mockReturnValueOnce({
+        login: Object.assign(new LoginView(), { username: "existing" }),
+      });
+
+      component.ngOnInit();
+      tick();
+
+      expect(component.loginDetailsForm.controls.username.value).toBe("existing");
+    }));
   });
 
   describe("viewHiddenFields", () => {
