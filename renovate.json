@@ -1,0 +1,66 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Byteward's own Renovate config. Renovate reads this file instead of upstream's .github/renovate.json5, which stays untouched so upstream merges don't conflict.",
+    "It must be this file: for a fork, Renovate reads forkProcessing only from renovate.json in the root.",
+    "One pull request a week for npm dependencies, never a major version. The Rust, Docker and GitHub Actions dependencies come from upstream."
+  ],
+  "extends": ["config:recommended"],
+  "forkProcessing": "enabled",
+  "enabledManagers": ["npm"],
+  "schedule": ["* 0-6 * * 1"],
+  "updateNotScheduled": false,
+  "rebaseWhen": "conflicted",
+  "minimumReleaseAge": "5 days",
+  "semanticCommits": "disabled",
+  "ignoreDeps": [
+    "@bitwarden/sdk-internal",
+    "@bitwarden/commercial-sdk-internal",
+    "@types/koa-bodyparser",
+    "bootstrap",
+    "node-ipc"
+  ],
+  "packageRules": [
+    {
+      "description": "Everything in one pull request",
+      "matchPackageNames": ["*"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm dependencies",
+      "groupSlug": "npm"
+    },
+    {
+      "description": "Majors are migrations, done by hand or by upstream",
+      "matchPackageNames": ["*"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Below 1.0, a minor version can break things like a major",
+      "matchPackageNames": ["*"],
+      "matchCurrentVersion": "/^0\\./",
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    },
+    {
+      "description": "Angular decides which of these versions it supports",
+      "matchPackageNames": ["typescript", "zone.js"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    },
+    {
+      "description": "Newer versions don't work with CommonJS",
+      "matchPackageNames": ["lowdb", "@types/lowdb"],
+      "enabled": false
+    },
+    {
+      "description": "Only the desktop app uses these, and Byteward doesn't ship it",
+      "matchPackageNames": ["electron", "electron-*", "@electron/**", "@napi-rs/cli"],
+      "enabled": false
+    },
+    {
+      "description": "Peer ranges are compatibility promises, not versions to bump",
+      "matchDepTypes": ["peerDependencies"],
+      "enabled": false
+    }
+  ]
+}
