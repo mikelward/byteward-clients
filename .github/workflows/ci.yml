@@ -78,7 +78,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: byteward-${{ matrix.browser }}
-          path: apps/browser/dist/dist-${{ matrix.browser }}.zip
+          path: apps/browser/dist/oss-dist-${{ matrix.browser }}.zip
           if-no-files-found: error
 
   # The check the ruleset requires from this workflow. Always runs, always

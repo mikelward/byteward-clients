@@ -74,7 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: byteward-${{ matrix.browser }}
-          path: apps/browser/dist/dist-${{ matrix.browser }}.zip
+          path: apps/browser/dist/oss-dist-${{ matrix.browser }}.zip
           if-no-files-found: error
 
   publish:
@@ -97,7 +97,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         working-directory: dist
         run: |
-          for f in dist-*.zip; do mv "$f" "byteward-${f#dist-}"; done
+          for f in oss-dist-*.zip; do mv "$f" "byteward-${f#oss-dist-}"; done
           sha256sum ./*.zip > SHA256SUMS
           gh release create "$TAG" ./* \
             --repo "$GITHUB_REPOSITORY" \
