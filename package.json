@@ -258,6 +258,23 @@
     "tmp": "0.2.7",
     "vite": "7.3.8"
   },
+  "allowScripts": {
+    "@compodoc/compodoc": false,
+    "@parcel/watcher": false,
+    "@swc/core": false,
+    "bufferutil": false,
+    "core-js": false,
+    "electron-winstaller": false,
+    "es5-ext": false,
+    "esbuild": false,
+    "fsevents": false,
+    "lmdb": false,
+    "msgpackr-extract": false,
+    "nx": false,
+    "ttf2woff2": false,
+    "unrs-resolver": false,
+    "utf-8-validate": false
+  },
   "engines": {
     "node": ">=24.17.0",
     "npm": "~11"
