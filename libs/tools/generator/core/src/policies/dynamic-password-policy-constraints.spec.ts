@@ -128,6 +128,17 @@ describe("DynamicPasswordPolicyConstraints", () => {
   });
 
   describe("calibrate", () => {
+    it("makes room for the start character next to the required characters", () => {
+      const dynamic = new DynamicPasswordPolicyConstraints(disabledPolicy, someConstraints);
+      const state = { ...defaultOptions, minNumber: 9, minSpecial: 9 };
+
+      const without = dynamic.calibrate(state);
+      const calibrated = dynamic.calibrate({ ...state, startCharacter: "/" });
+
+      expect(calibrated.constraints.length!.min).toBe(without.constraints.length!.min! + 1);
+      expect(calibrated.adjust({ ...state, startCharacter: "/" }).startCharacter).toBe("/");
+    });
+
     it("copies the boolean constraints into the calibration", () => {
       const dynamic = new DynamicPasswordPolicyConstraints(
         {

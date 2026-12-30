@@ -6,3 +6,4 @@ export * from "./default-passphrase-generation-options";
 export * from "./default-password-generation-options";
 export * from "./default-subaddress-generator-options";
 export * from "./integrations";
+export * from "./start-characters";

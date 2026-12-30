@@ -4,6 +4,7 @@ import {
   PasswordGeneratorRequest,
 } from "@bitwarden/sdk-internal";
 
+import { StartCharacters } from "../data";
 import { Type } from "../metadata";
 import {
   CredentialGenerator,
@@ -45,7 +46,9 @@ export class SdkPasswordRandomizer
     const client = await this.client();
 
     if (isPasswordGenerationOptions(settings)) {
-      const password = await client.generator().password(convertPasswordRequest(settings));
+      const password =
+        startCharacter(settings) +
+        (await client.generator().password(convertPasswordRequest(settings)));
 
       return new GeneratedCredential(
         password,
@@ -55,7 +58,9 @@ export class SdkPasswordRandomizer
         request.website,
       );
     } else if (isPassphraseGenerationOptions(settings)) {
-      const passphrase = await client.generator().passphrase(convertPassphraseRequest(settings));
+      const passphrase =
+        startCharacter(settings) +
+        (await client.generator().passphrase(convertPassphraseRequest(settings)));
 
       return new GeneratedCredential(
         passphrase,
@@ -70,13 +75,20 @@ export class SdkPasswordRandomizer
   }
 }
 
+/** Byteward: What the user chose for generated values to start with, or an empty string. */
+function startCharacter(settings: { startCharacter?: string }): string {
+  const character = settings.startCharacter ?? "";
+  return StartCharacters.includes(character) ? character : "";
+}
+
 function convertPasswordRequest(settings: PasswordGenerationOptions): PasswordGeneratorRequest {
   return {
     lowercase: settings.lowercase!,
     uppercase: settings.uppercase!,
     numbers: settings.number!,
     special: settings.special!,
-    length: settings.length!,
+    // the start character is added to what this asks for
+    length: settings.length! - startCharacter(settings).length,
     avoidAmbiguous: !settings.ambiguous!,
     minLowercase: settings.minLowercase!,
     minUppercase: settings.minUppercase!,

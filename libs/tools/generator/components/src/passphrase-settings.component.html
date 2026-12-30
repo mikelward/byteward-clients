@@ -43,7 +43,7 @@
           />
           <bit-label>{{ "capitalize" | i18n }}</bit-label>
         </bit-form-control>
-        <bit-form-control [disableMargin]="!policyInEffect">
+        <bit-form-control>
           <input
             bitCheckbox
             formControlName="includeNumber"
@@ -53,6 +53,16 @@
           />
           <bit-label>{{ "includeNumber" | i18n }}</bit-label>
         </bit-form-control>
+        <bit-form-field [disableMargin]="!policyInEffect">
+          <bit-label>{{ "startWith" | i18n }}</bit-label>
+          <bit-select formControlName="startCharacter" (closed)="save('startCharacter')">
+            <bit-option value="" [label]="'startWithNone' | i18n"></bit-option>
+            @for (character of startCharacters; track character) {
+              <bit-option [value]="character" [label]="character"></bit-option>
+            }
+          </bit-select>
+          <bit-hint>{{ "startWithDesc" | i18n }}</bit-hint>
+        </bit-form-field>
         @if (policyInEffect) {
           <p bitTypography="helper">{{ "generatorPolicyInEffect" | i18n }}</p>
         }

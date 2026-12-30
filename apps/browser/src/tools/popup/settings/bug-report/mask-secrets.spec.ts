@@ -97,6 +97,11 @@ describe("maskSecrets", () => {
     expect(maskSecrets(expected)).toBe(expected);
   });
 
+  it.each([..."/!$_&+-#*"])("masks what the generator made with a %s in front", (start) => {
+    expect(maskSecrets(`saw ${start}x7QkT9zLwp2aBc here`)).toBe("saw ••• here");
+    expect(maskSecrets(`saw '${start}correct-horse-battery'`)).toBe("saw '•••'");
+  });
+
   it.each([
     "Lock reason=Timeout hasPassword=false item=Login",
     "Unlock with PIN: Enabled",
@@ -108,6 +113,8 @@ describe("maskSecrets", () => {
     "userId$ emitted, version 2026.11.0+4890, image/*, *.example.com, Foo#bar",
     "bob+shop@example.com https://example.com/a?b=c&state=d#e /assets/log.txt",
     "at AutofillService.fill (chrome-extension://abc/background.js:63:12)",
+    "opened /assets/images/log1.txt in /accounts/revision-date from /vault-export",
+    "field _binding, --verbose --no-daemon-mode, -> done -- ok",
     "sha256 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
   ])("keeps %s", (text) => {
     expect(maskSecrets(text)).toBe(text);

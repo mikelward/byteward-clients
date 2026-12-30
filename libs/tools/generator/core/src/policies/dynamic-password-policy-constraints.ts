@@ -91,6 +91,8 @@ export class DynamicPasswordPolicyConstraints implements DynamicStateConstraints
       atLeast(state.minSpecial, constraints.minSpecial),
       atLeast(state.minLowercase, constraints.minLowercase),
       atLeast(state.minUppercase, constraints.minUppercase),
+      // Byteward: the start character comes on top of the characters that are required
+      state.startCharacter ? AtLeastOne : Zero,
     ]);
 
     const stateConstraints = new PasswordPolicyConstraints(constraints);

@@ -54,6 +54,11 @@ export type PasswordGeneratorSettings = {
    * This value defaults to 0 when `special` is `false`.
    */
   minSpecial?: number;
+
+  /** Byteward: What the password starts with, which counts toward its `length`.
+   * This is empty or one of `StartCharacters`. This value defaults to empty.
+   */
+  startCharacter?: string;
 };
 
 /** Request format for password credential generation.
