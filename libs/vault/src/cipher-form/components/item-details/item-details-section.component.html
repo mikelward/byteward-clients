@@ -1,3 +1,9 @@
+@if (showVaultChoice) {
+  <vault-vault-choice
+    [vaults]="vaultOptions"
+    [control]="itemDetailsForm.controls.organizationId"
+  ></vault-vault-choice>
+}
 <section [formGroup]="itemDetailsForm" class="tw-mb-5 bit-compact:tw-mb-4">
   <bit-section-header>
     <h2 bitTypography="h6">{{ "itemDetails" | i18n }}</h2>
@@ -23,7 +29,7 @@
       <bit-label>{{ "itemName" | i18n }}</bit-label>
       <input bitInput formControlName="name" />
     </bit-form-field>
-    @if (showOwnership) {
+    @if (showOwnership && !showVaultChoice) {
       <bit-form-field>
         <bit-label>{{ "vault" | i18n }}</bit-label>
         <bit-select formControlName="organizationId">

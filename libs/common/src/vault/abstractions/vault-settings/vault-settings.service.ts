@@ -26,10 +26,11 @@ export abstract class VaultSettingsService {
    */
   abstract showAtRiskPasswordNotifications$: Observable<boolean>;
   /**
-   * An observable monitoring the username (typically an email address) that is
-   * prefilled when creating a new login item. Emits `null` when none is set.
+   * The username (typically an email address) the user chose for new logins in a vault. Emits
+   * `null` when none is set.
+   * @param organizationId The organization that owns the vault, or `null` for the user's own vault.
    */
-  abstract defaultLoginUsername$: Observable<string | null>;
+  abstract defaultLoginUsername$(organizationId: string | null): Observable<string | null>;
 
   /**
    * Saves the enable passkeys setting to disk.
@@ -52,8 +53,12 @@ export abstract class VaultSettingsService {
    */
   abstract setShowAtRiskPasswordNotifications(value: boolean): Promise<void>;
   /**
-   * Saves the username to prefill when creating a new login item.
+   * Saves the username to prefill when creating a new login item in a vault.
+   * @param organizationId The organization that owns the vault, or `null` for the user's own vault.
    * @param value The new default username. Empty or whitespace-only values clear the setting.
    */
-  abstract setDefaultLoginUsername(value: string | null): Promise<void>;
+  abstract setDefaultLoginUsername(
+    organizationId: string | null,
+    value: string | null,
+  ): Promise<void>;
 }

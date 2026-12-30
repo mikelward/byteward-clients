@@ -25,6 +25,7 @@ import { UriMatchStrategy } from "@bitwarden/common/models/domain/domain-service
 import { ConfigService } from "@bitwarden/common/platform/abstractions/config/config.service";
 import { PlatformUtilsService } from "@bitwarden/common/platform/abstractions/platform-utils.service";
 import { CipherArchiveService } from "@bitwarden/common/vault/abstractions/cipher-archive.service";
+import { CipherService } from "@bitwarden/common/vault/abstractions/cipher.service";
 import { VaultSettingsService } from "@bitwarden/common/vault/abstractions/vault-settings/vault-settings.service";
 import { CipherType } from "@bitwarden/common/vault/enums";
 import { SshKeyData } from "@bitwarden/common/vault/models/data/ssh-key.data";
@@ -43,6 +44,7 @@ import { CipherFormModule } from "./cipher-form.module";
 import { CipherFormComponent } from "./components/cipher-form.component";
 import { NewItemNudgeComponent } from "./components/new-item-nudge/new-item-nudge.component";
 import { CipherFormCacheService } from "./services/default-cipher-form-cache.service";
+import { DefaultLoginUsernameService } from "./services/default-login-username.service";
 
 const defaultConfig: CipherFormConfig = {
   mode: "add",
@@ -235,10 +237,25 @@ export default {
             collect: () => Promise.resolve(),
           },
         },
+        DefaultLoginUsernameService,
+        {
+          provide: CipherService,
+          useValue: {
+            cipherViews$: () =>
+              of([
+                Object.assign(new CipherView(), {
+                  type: CipherType.Login,
+                  organizationId: "org1",
+                  revisionDate: new Date(2024, 6, 18),
+                  login: Object.assign(new LoginView(), { username: "shared@example.com" }),
+                }),
+              ]),
+          },
+        },
         {
           provide: VaultSettingsService,
           useValue: {
-            defaultLoginUsername$: new BehaviorSubject<string | null>(null),
+            defaultLoginUsername$: () => of(null),
           },
         },
         {

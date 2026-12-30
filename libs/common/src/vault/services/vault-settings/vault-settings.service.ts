@@ -9,6 +9,7 @@ import {
   USER_ENABLE_PASSKEYS,
   SHOW_AT_RISK_PASSWORD_NOTIFICATIONS,
   DEFAULT_LOGIN_USERNAME,
+  ORGANIZATION_DEFAULT_LOGIN_USERNAMES,
 } from "../key-state/vault-settings.state";
 import { RestrictedItemTypesService } from "../restricted-item-types.service";
 
@@ -60,11 +61,18 @@ export class VaultSettingsService implements VaultSettingsServiceAbstraction {
 
   private defaultLoginUsernameState: ActiveUserState<string> =
     this.stateProvider.getActive(DEFAULT_LOGIN_USERNAME);
+  private organizationDefaultLoginUsernamesState: ActiveUserState<Record<string, string>> =
+    this.stateProvider.getActive(ORGANIZATION_DEFAULT_LOGIN_USERNAMES);
   /**
    * {@link VaultSettingsServiceAbstraction.defaultLoginUsername$}
    */
-  readonly defaultLoginUsername$: Observable<string | null> =
-    this.defaultLoginUsernameState.state$.pipe(map((x) => x || null));
+  defaultLoginUsername$(organizationId: string | null): Observable<string | null> {
+    return organizationId == null
+      ? this.defaultLoginUsernameState.state$.pipe(map((x) => x || null))
+      : this.organizationDefaultLoginUsernamesState.state$.pipe(
+          map((x) => x?.[organizationId] || null),
+        );
+  }
 
   constructor(
     private stateProvider: StateProvider,
@@ -102,8 +110,23 @@ export class VaultSettingsService implements VaultSettingsServiceAbstraction {
   /**
    * {@link VaultSettingsServiceAbstraction.setDefaultLoginUsername}
    */
-  async setDefaultLoginUsername(value: string | null): Promise<void> {
+  async setDefaultLoginUsername(
+    organizationId: string | null,
+    value: string | null,
+  ): Promise<void> {
     const trimmed = value?.trim();
-    await this.defaultLoginUsernameState.update(() => (trimmed ? trimmed : null));
+    if (organizationId == null) {
+      await this.defaultLoginUsernameState.update(() => (trimmed ? trimmed : null));
+      return;
+    }
+    await this.organizationDefaultLoginUsernamesState.update((usernames) => {
+      const updated = { ...usernames };
+      if (trimmed) {
+        updated[organizationId] = trimmed;
+      } else {
+        delete updated[organizationId];
+      }
+      return updated;
+    });
   }
 }

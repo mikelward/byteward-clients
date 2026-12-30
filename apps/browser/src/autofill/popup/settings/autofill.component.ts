@@ -70,6 +70,7 @@ import { PopOutComponent } from "../../../platform/popup/components/pop-out.comp
 import { PopupHeaderComponent } from "../../../platform/popup/layout/popup-header.component";
 import { PopupPageComponent } from "../../../platform/popup/layout/popup-page.component";
 
+import { DefaultLoginUsernamesComponent } from "./default-login-usernames.component";
 import { FillAssistPopoverComponent } from "./fill-assist-popover/fill-assist-popover.component";
 
 // FIXME(https://bitwarden.atlassian.net/browse/CL-764): Migrate to OnPush
@@ -98,6 +99,7 @@ import { FillAssistPopoverComponent } from "./fill-assist-popover/fill-assist-po
     SelectModule,
     TypographyModule,
     ReactiveFormsModule,
+    DefaultLoginUsernamesComponent,
   ],
 })
 export class AutofillComponent implements OnInit {
@@ -150,7 +152,6 @@ export class AutofillComponent implements OnInit {
     honorBitwardenAutofillAttribute: new FormControl(),
     enableContextMenuItem: new FormControl(),
     enableAutoTotpCopy: new FormControl(),
-    defaultLoginUsername: new FormControl<string>(""),
     clearClipboard: new FormControl(),
     defaultUriMatch: new FormControl(),
   });
@@ -441,20 +442,6 @@ export class AutofillComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((value) => {
         void this.autofillSettingsService.setAutoCopyTotp(value);
-      });
-
-    const defaultLoginUsername = await firstValueFrom(
-      this.vaultSettingsService.defaultLoginUsername$,
-    );
-    this.additionalOptionsForm.controls.defaultLoginUsername.patchValue(
-      defaultLoginUsername ?? "",
-      { emitEvent: false },
-    );
-
-    this.additionalOptionsForm.controls.defaultLoginUsername.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        void this.vaultSettingsService.setDefaultLoginUsername(value);
       });
 
     this.additionalOptionsForm.controls.clearClipboard.valueChanges

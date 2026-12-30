@@ -17,6 +17,7 @@ import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { distinctUntilChanged, firstValueFrom, map, of, startWith, switchMap } from "rxjs";
 
 import { JslibModule } from "@bitwarden/angular/jslib.module";
+import { ViewCacheService } from "@bitwarden/angular/platform/view-cache";
 import { AuditService } from "@bitwarden/common/abstractions/audit.service";
 import { AccountService } from "@bitwarden/common/auth/abstractions/account.service";
 import { getUserId } from "@bitwarden/common/auth/services/account.service";
@@ -25,7 +26,6 @@ import { EventCollectionService, EventType } from "@bitwarden/common/dirt/event-
 import { FeatureFlag } from "@bitwarden/common/enums/feature-flag.enum";
 import { ConfigService } from "@bitwarden/common/platform/abstractions/config/config.service";
 import { I18nService } from "@bitwarden/common/platform/abstractions/i18n.service";
-import { VaultSettingsService } from "@bitwarden/common/vault/abstractions/vault-settings/vault-settings.service";
 import { Fido2CredentialView } from "@bitwarden/common/vault/models/view/fido2-credential.view";
 import { LoginView } from "@bitwarden/common/vault/models/view/login.view";
 import { TotpInfo } from "@bitwarden/common/vault/services/totp.service";
@@ -47,6 +47,7 @@ import { TotpUpgradeCalloutComponent } from "../../../components/totp-upgrade-ca
 import { CipherFormGenerationService } from "../../abstractions/cipher-form-generation.service";
 import { TotpCaptureService } from "../../abstractions/totp-capture.service";
 import { CipherFormContainer } from "../../cipher-form-container";
+import { DefaultLoginUsernameService } from "../../services/default-login-username.service";
 import { AutofillOptionsComponent } from "../autofill-options/autofill-options.component";
 
 import {
@@ -114,6 +115,13 @@ export class LoginDetailsSectionComponent implements OnInit {
   private readonly accountService = inject(AccountService);
   private readonly billingAccountProfileStateService = inject(BillingAccountProfileStateService);
   private readonly configService = inject(ConfigService);
+  private readonly defaultLoginUsernameService = inject(DefaultLoginUsernameService);
+
+  /** Whether the user edited the username of a new login. Kept with the draft of the login. */
+  private readonly isUsernameEdited = inject(ViewCacheService).signal<boolean>({
+    key: "cipher-form-username-edited",
+    initialValue: false,
+  });
 
   private readonly upgradePathsFlag$ = this.configService.getFeatureFlag$(
     FeatureFlag.PM42214_FeatureBasedUpgradePaths,
@@ -218,7 +226,6 @@ export class LoginDetailsSectionComponent implements OnInit {
     private toastService: ToastService,
     private eventCollectionService: EventCollectionService,
     private dialogService: DialogService,
-    private vaultSettingsService: VaultSettingsService,
     @Optional() private totpCaptureService?: TotpCaptureService,
   ) {
     this.cipherFormContainer.registerChildForm("loginDetails", this.loginDetailsForm);
@@ -248,7 +255,11 @@ export class LoginDetailsSectionComponent implements OnInit {
     if (prefillCipher) {
       this.initFromExistingCipher(prefillCipher.login);
     } else {
-      void this.initNewCipher();
+      this.initNewCipher();
+    }
+
+    if (this.cipherFormContainer.config.mode === "add" && !this.initialValues?.username) {
+      this.followDefaultUsername();
     }
 
     if (this.cipherFormContainer.config.mode === "partial-edit") {
@@ -286,22 +297,49 @@ export class LoginDetailsSectionComponent implements OnInit {
     }
   }
 
-  private async initNewCipher() {
+  private initNewCipher() {
     this.loginDetailsForm.patchValue({
       username: this.initialValues?.username || "",
       password: this.initialValues?.password || "",
     });
+  }
 
-    if (this.initialValues?.username) {
-      return;
-    }
-
-    const defaultUsername = await firstValueFrom(this.vaultSettingsService.defaultLoginUsername$);
+  /**
+   * Fills in the username that belongs to the new login's vault, and switches it along with the
+   * vault. A username the user typed, changed or cleared is left alone.
+   */
+  private followDefaultUsername() {
     const usernameControl = this.loginDetailsForm.controls.username;
-    // Don't overwrite anything the user typed while the setting was loading
-    if (defaultUsername && !usernameControl.value && !usernameControl.dirty) {
-      usernameControl.patchValue(defaultUsername);
+    let restored = this.cipherFormContainer.getInitialCipherView() != null;
+    let prefilled = "";
+
+    if (!restored) {
+      this.isUsernameEdited.set(false);
+    } else if (this.isUsernameEdited()) {
+      usernameControl.markAsDirty();
     }
+    usernameControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (usernameControl.dirty) {
+        this.isUsernameEdited.set(true);
+      }
+    });
+
+    this.cipherFormContainer.organizationId$
+      .pipe(
+        distinctUntilChanged(),
+        switchMap((id) => this.defaultLoginUsernameService.getDefaultLoginUsername(id)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((defaultUsername) => {
+        if (restored) {
+          // A draft already has its username. Only find out whether it's the prefilled one.
+          restored = false;
+          prefilled = defaultUsername;
+        } else if (!usernameControl.dirty && (usernameControl.value ?? "") === prefilled) {
+          prefilled = defaultUsername;
+          usernameControl.patchValue(defaultUsername);
+        }
+      });
   }
 
   /** Logs the giving event when in edit mode */
