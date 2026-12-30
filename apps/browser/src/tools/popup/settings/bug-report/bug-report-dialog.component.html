@@ -1,0 +1,27 @@
+<bit-dialog dialogSize="default">
+  <span bitDialogTitle>{{ "sendBugReport" | i18n }}</span>
+  <div bitDialogContent>
+    <p bitTypography="body1">{{ "checkTheBugReport" | i18n }}</p>
+    <pre class="tw-m-0 tw-whitespace-pre-wrap tw-break-words tw-text-xs">{{ report() }}</pre>
+  </div>
+  <ng-container bitDialogFooter>
+    <button
+      bitButton
+      type="button"
+      buttonType="primary"
+      [disabled]="report() == null"
+      (click)="download()"
+    >
+      {{ "download" | i18n }}
+    </button>
+    <button
+      bitButton
+      type="button"
+      buttonType="secondary"
+      [disabled]="report() == null"
+      (click)="copy()"
+    >
+      {{ "copy" | i18n }}
+    </button>
+  </ng-container>
+</bit-dialog>

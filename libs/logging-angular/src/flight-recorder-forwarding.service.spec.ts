@@ -53,6 +53,14 @@ describe("FlightRecorderForwardingService", () => {
     expect(enableFlightRecorderForwarding).not.toHaveBeenCalled();
   });
 
+  it("forwards whatever the flag says when told to", async () => {
+    configService.getFeatureFlag.mockResolvedValue(false);
+
+    await service.enable(collector, { always: true });
+
+    expect(enableFlightRecorderForwarding).toHaveBeenCalledWith(client, collector);
+  });
+
   it("logs instead of throwing when forwarding fails", async () => {
     configService.getFeatureFlag.mockResolvedValue(true);
     const error = new Error("forwarding failed");

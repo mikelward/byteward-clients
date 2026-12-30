@@ -680,6 +680,8 @@ export default class MainBackground {
       null,
       new FlightRecorderLogRecorder(SdkLoadService.Ready.then(() => new FlightRecorderClient())),
     );
+    // Byteward: bug reports need the log, so don't wait for the server's feature flag.
+    this.logService.enableRecorder(true);
     this.cryptoFunctionService = new WebCryptoFunctionService(self);
     this.keyGenerationService = new DefaultKeyGenerationService(this.cryptoFunctionService);
     this.storageService = new BrowserLocalStorageService(this.logService);
