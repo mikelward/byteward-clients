@@ -3,7 +3,7 @@
   "description": [
     "Byteward's own Renovate config. Renovate reads this file instead of upstream's .github/renovate.json5, which stays untouched so upstream merges don't conflict.",
     "It must be this file: for a fork, Renovate reads forkProcessing only from renovate.json in the root.",
-    "One pull request a week for npm dependencies, never a major version. The Rust, Docker and GitHub Actions dependencies come from upstream."
+    "One pull request a week for npm dependencies, never a major version. rust-update (.github/workflows/rust-update.yml) handles the Rust dependencies; the Docker and GitHub Actions ones come from upstream."
   ],
   "extends": ["config:recommended"],
   "forkProcessing": "enabled",
