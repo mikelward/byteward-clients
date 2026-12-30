@@ -3,8 +3,8 @@
   "minimum_chrome_version": "134.0",
   "name": "__MSG_extName__",
   "short_name": "Byteward",
-  "version": "2026.11.0",
-  "description": "__MSG_extDesc__",
+  "version": "2026.12.0",
+  "description": "__MSG_extDescV2__",
   "default_locale": "en",
   "author": "Byteward",
   "homepage_url": "https://github.com/mikelward/byteward-clients",
@@ -175,7 +175,7 @@
   "__firefox__browser_specific_settings": {
     "gecko": {
       "id": "extension@byteward.app",
-      "strict_min_version": "91.0"
+      "strict_min_version": "141.0"
     }
   },
   "__firefox__sidebar_action": {

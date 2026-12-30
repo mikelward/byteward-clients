@@ -19,7 +19,6 @@ const KEEP_BITWARDEN = new Set([
   "newToBitwarden",
   "continueToWebAppDesc",
   "continueToHelpCenterDesc",
-  "changeMasterPasswordOnWebConfirmation",
   "moreFromBitwarden",
   "bitwardenForBusiness",
   "bitwardenAuthenticator",
@@ -77,7 +76,7 @@ const KEEP_BITWARDEN = new Set([
 /** Messages reworded rather than renamed, by locale. */
 const OVERRIDES = {
   en: {
-    extDesc:
+    extDescV2:
       "A Bitwarden-compatible password manager with extra conveniences, like a default username for new logins",
     syncUnlockWithDesktopDescription1:
       "The Byteward browser extension and the Bitwarden desktop app lock and unlock together. Biometrics will be used if available.",

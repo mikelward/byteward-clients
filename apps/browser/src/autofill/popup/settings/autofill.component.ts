@@ -1,19 +1,19 @@
 import { CommonModule } from "@angular/common";
-import { Component, DestroyRef, OnInit } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { Component, DestroyRef, NgZone, OnInit } from "@angular/core";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from "@angular/forms";
-import { RouterModule } from "@angular/router";
+import { ActivatedRoute, RouterModule } from "@angular/router";
 import {
   concatMap,
   filter,
   firstValueFrom,
   map,
   Observable,
-  of,
   pairwise,
   shareReplay,
   startWith,
   switchMap,
+  take,
 } from "rxjs";
 
 import { JslibModule } from "@bitwarden/angular/jslib.module";
@@ -36,12 +36,10 @@ import {
   DisablePasswordManagerUri,
   InlineMenuVisibilitySetting,
 } from "@bitwarden/common/autofill/types";
-import { FeatureFlag } from "@bitwarden/common/enums/feature-flag.enum";
 import {
   UriMatchStrategy,
   UriMatchStrategySetting,
 } from "@bitwarden/common/models/domain/domain-service";
-import { ConfigService } from "@bitwarden/common/platform/abstractions/config/config.service";
 import { I18nService } from "@bitwarden/common/platform/abstractions/i18n.service";
 import { MessagingService } from "@bitwarden/common/platform/abstractions/messaging.service";
 import { PlatformUtilsService } from "@bitwarden/common/platform/abstractions/platform-utils.service";
@@ -133,15 +131,6 @@ export class AutofillComponent implements OnInit {
   protected showClipboardNotification$: Observable<boolean> =
     this.autofillSettingsService.showClipboardSettingUpdateNotification$;
   protected showClipboardNotificationThisSession = false;
-  protected fillAssistFeatureEnabled$: Observable<boolean> = this.configService.getFeatureFlag$(
-    FeatureFlag.FillAssistTargetingRules,
-  );
-  /** Safari cannot answer HTTP auth challenges from an extension, so the setting is never offered there. */
-  protected basicAuthResponseSettingIsAvailable$: Observable<boolean> =
-    this.platformUtilsService.isSafari()
-      ? of(false)
-      : this.configService.getFeatureFlag$(FeatureFlag.EnableBasicAuthResponse);
-
   protected autofillOnPageLoadForm = new FormGroup({
     autofillOnPageLoad: new FormControl(),
     defaultAutofill: new FormControl(),
@@ -162,7 +151,6 @@ export class AutofillComponent implements OnInit {
     enableContextMenuItem: new FormControl(),
     enableAutoTotpCopy: new FormControl(),
     defaultLoginUsername: new FormControl<string>(""),
-    enableBasicAuthResponse: new FormControl(),
     clearClipboard: new FormControl(),
     defaultUriMatch: new FormControl(),
   });
@@ -176,6 +164,10 @@ export class AutofillComponent implements OnInit {
   showInlineMenuIdentities: boolean = true;
   showInlineMenuCards: boolean = true;
   showInlineMenuSshKeys: boolean = true;
+  /** `undefined` when the feature is unavailable. */
+  protected readonly filterInlineMenuByFieldValue = toSignal(
+    this.autofillSettingsService.filterInlineMenuByFieldValue$,
+  );
   autofillOnPageLoadDefault: boolean = false;
   autofillOnPageLoadOptions: { name: string; value: boolean }[];
   enableContextMenuItem: boolean = false;
@@ -192,7 +184,6 @@ export class AutofillComponent implements OnInit {
   accountSwitcherEnabled: boolean = false;
 
   constructor(
-    private configService: ConfigService,
     private i18nService: I18nService,
     private platformUtilsService: PlatformUtilsService,
     private domainSettingsService: DomainSettingsService,
@@ -205,6 +196,8 @@ export class AutofillComponent implements OnInit {
     private accountService: AccountService,
     private autofillBrowserSettingsService: AutofillBrowserSettingsService,
     private restrictedItemTypesService: RestrictedItemTypesService,
+    private route: ActivatedRoute,
+    private ngZone: NgZone,
   ) {
     this.autofillOnPageLoadOptions = [
       { name: this.i18nService.t("autoFillOnPageLoadYes"), value: true },
@@ -237,6 +230,35 @@ export class AutofillComponent implements OnInit {
     this.disablePasswordManagerURI = DisablePasswordManagerUris[this.browserClientVendor];
     this.browserShortcutsURI = BrowserShortcutsUris[this.browserClientVendor];
     this.browserClientIsUnknown = this.browserClientVendor === BrowserClientVendors.Unknown;
+
+    if (this.route.snapshot.queryParamMap.get("focus") === "fill-assist") {
+      this.scrollAndFocusAfterStable();
+    }
+  }
+
+  // Waits for the zone to stabilize so the controls exist before scrolling.
+  // Scroll is instant because smooth's animation window overlaps with this
+  // page's async render, letting the target move after the animation locks
+  // in its position. viewChild did not resolve reliably here, so elements
+  // are looked up by id. takeUntilDestroyed stops the wait if the user
+  // navigates away first.
+  private scrollAndFocusAfterStable() {
+    const run = () => {
+      document
+        .getElementById("additional-options")
+        ?.scrollIntoView({ behavior: "instant", block: "start" });
+      // Force the focus ring regardless of input modality where supported.
+      // Cast because focusVisible is missing from TypeScript's FocusOptions.
+      document.getElementById("fill-assist")?.focus({
+        preventScroll: true,
+        focusVisible: true,
+      } as FocusOptions & { focusVisible?: boolean });
+    };
+    if (this.ngZone.isStable) {
+      run();
+      return;
+    }
+    this.ngZone.onStable.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => run());
   }
 
   async ngOnInit() {
@@ -390,21 +412,6 @@ export class AutofillComponent implements OnInit {
     this.additionalOptionsForm.controls.enableAutoTotpCopy.patchValue(this.enableAutoTotpCopy, {
       emitEvent: false,
     });
-
-    const enableBasicAuthResponse = await firstValueFrom(
-      this.autofillSettingsService.enableBasicAuthResponse$,
-    );
-
-    this.additionalOptionsForm.controls.enableBasicAuthResponse.patchValue(
-      enableBasicAuthResponse,
-      { emitEvent: false },
-    );
-
-    this.additionalOptionsForm.controls.enableBasicAuthResponse.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        void this.autofillSettingsService.setEnableBasicAuthResponse(value);
-      });
 
     this.clearClipboard = await firstValueFrom(this.autofillSettingsService.clearClipboardDelay$);
 
@@ -735,6 +742,10 @@ export class AutofillComponent implements OnInit {
 
   async updateShowInlineMenuSshKeys() {
     await this.autofillSettingsService.setShowInlineMenuSshKeys(this.showInlineMenuSshKeys);
+  }
+
+  async updateFilterInlineMenuByFieldValue(newValue: boolean) {
+    await this.autofillSettingsService.setFilterInlineMenuByFieldValue(newValue);
   }
 
   getMatchHints() {

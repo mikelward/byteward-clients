@@ -20,12 +20,12 @@ describe("byteward branding", () => {
 
   it("applies locale overrides and keeps other fields", () => {
     const branded = brandMessages(
-      { extDesc: { message: "Bitwarden easily secures…", description: "Store description" } },
+      { extDescV2: { message: "Securely store…", description: "Store description" } },
       "en",
     );
 
-    expect(branded.extDesc.message).toMatch(/^A Bitwarden-compatible password manager/);
-    expect(branded.extDesc.description).toBe("Store description");
+    expect(branded.extDescV2.message).toMatch(/^A Bitwarden-compatible password manager/);
+    expect(branded.extDescV2.description).toBe("Store description");
   });
 
   it("brands messages.json files and passes other files through", () => {

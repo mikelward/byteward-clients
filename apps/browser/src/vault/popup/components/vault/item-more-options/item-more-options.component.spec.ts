@@ -7,9 +7,12 @@ import { mock } from "jest-mock-extended";
 import { BehaviorSubject, of } from "rxjs";
 
 import { CollectionService } from "@bitwarden/admin-console/common";
+import { PremiumBadgeComponent } from "@bitwarden/angular/billing/components/premium-badge";
 import { OrganizationService } from "@bitwarden/common/admin-console/abstractions/organization/organization.service.abstraction";
 import { AccountService } from "@bitwarden/common/auth/abstractions/account.service";
 import { DomainSettingsService } from "@bitwarden/common/autofill/services/domain-settings.service";
+import { BillingAccountProfileStateService } from "@bitwarden/common/billing/abstractions/account/billing-account-profile-state.service";
+import { FeatureFlag } from "@bitwarden/common/enums/feature-flag.enum";
 import {
   UriMatchStrategy,
   UriMatchStrategySetting,
@@ -78,6 +81,8 @@ describe("ItemMoreOptionsComponent", () => {
   };
 
   const revealedCipherService = mock<RevealedCipherService>();
+  let featureBasedUpgradePaths$: BehaviorSubject<boolean>;
+  let userCanArchive$: BehaviorSubject<boolean>;
   let revealed$: BehaviorSubject<ReadonlyMap<CipherId, CipherView>>;
   /** Contributed menu actions (`VAULT_ROW_ACTIONS`), read when the component is created. */
   let rowActions: VaultItemsTableRowAction<CipherViewLike>[];
@@ -103,6 +108,8 @@ describe("ItemMoreOptionsComponent", () => {
   beforeEach(waitForAsync(async () => {
     jest.clearAllMocks();
     rowActions = [];
+    featureBasedUpgradePaths$ = new BehaviorSubject<boolean>(false);
+    userCanArchive$ = new BehaviorSubject<boolean>(true);
     await setup();
   }));
 
@@ -132,7 +139,7 @@ describe("ItemMoreOptionsComponent", () => {
         { provide: RestrictedItemTypesService, useValue: { restricted$: of([]) } },
         {
           provide: CipherArchiveService,
-          useValue: { userCanArchive$: () => of(true) },
+          useValue: { userCanArchive$: () => userCanArchive$ },
         },
         { provide: ToastService, useValue: { showToast: () => {} } },
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
@@ -147,7 +154,16 @@ describe("ItemMoreOptionsComponent", () => {
         },
         {
           provide: ConfigService,
-          useValue: { getFeatureFlag$: () => of(false) },
+          useValue: {
+            getFeatureFlag$: (flag: FeatureFlag) =>
+              flag === FeatureFlag.PM42214_FeatureBasedUpgradePaths
+                ? featureBasedUpgradePaths$
+                : of(false),
+          },
+        },
+        {
+          provide: BillingAccountProfileStateService,
+          useValue: { hasPremiumFromAnySource$: () => of(false) },
         },
         {
           provide: ShareLinkService,
@@ -436,7 +452,7 @@ describe("ItemMoreOptionsComponent", () => {
       expect(component["allows"](RestrictedCipherAction.UserFields)).toBe(true);
     });
 
-    it("allows edit, but not clone or delete, while a reveal of its restricted cipher is live", () => {
+    it("allows edit and delete, but not clone, while a reveal of its restricted cipher is live", () => {
       const restricted = { ...baseCipher, partial: true } as CipherView;
       component.cipher = restricted;
       expect(component["isLocked"]).toBe(true);
@@ -447,7 +463,7 @@ describe("ItemMoreOptionsComponent", () => {
 
       expect(component["isLocked"]).toBe(false);
       expect(component.canEdit).toBe(true);
-      expect(component["allows"](RestrictedCipherAction.Delete)).toBe(false);
+      expect(component["allows"](RestrictedCipherAction.Delete)).toBe(true);
       expect(component["allows"](RestrictedCipherAction.Clone)).toBe(false);
     });
 
@@ -574,7 +590,7 @@ describe("ItemMoreOptionsComponent", () => {
       expect(menuItems()).toEqual(["favorite", "archiveVerb"]);
     });
 
-    it("offers Edit, but not Clone or Delete, on a revealed row", () => {
+    it("offers Edit and Delete, but not Clone, on a revealed row", () => {
       const revealed = { ...baseCipher, partial: false } as CipherView;
       revealed$.next(new Map([["cipher-1" as CipherId, revealed]]));
       component.cipher = revealed;
@@ -582,8 +598,8 @@ describe("ItemMoreOptionsComponent", () => {
       const items = menuItems();
 
       expect(items).toContain("edit");
+      expect(items).toContain("delete");
       expect(items).not.toContain("clone");
-      expect(items).not.toContain("delete");
     });
 
     it("keeps the overflow trigger for a restricted row", () => {
@@ -591,6 +607,53 @@ describe("ItemMoreOptionsComponent", () => {
       fixture.detectChanges();
 
       expect(menuTrigger()).not.toBeNull();
+    });
+  });
+
+  describe("archive upgrade", () => {
+    let overlayContainer: OverlayContainer;
+
+    function openArchiveUpgradeItem(): HTMLButtonElement {
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector('button[biticonbutton="bwi-ellipsis-v"]')!.click();
+      fixture.detectChanges();
+      return overlayContainer
+        .getContainerElement()
+        .querySelector<HTMLButtonElement>('[bitmenuitem][aria-label="upgradeToUseArchive"]')!;
+    }
+
+    beforeEach(() => {
+      overlayContainer = TestBed.inject(OverlayContainer);
+      userCanArchive$.next(false);
+    });
+
+    afterEach(() => {
+      overlayContainer.ngOnDestroy();
+    });
+
+    it("prompts through the badge and does not navigate when the flag is off", async () => {
+      const navigateSpy = jest.spyOn(TestBed.inject(Router), "navigate");
+      const promptSpy = jest
+        .spyOn(PremiumBadgeComponent.prototype, "promptForPremium")
+        .mockResolvedValue();
+
+      openArchiveUpgradeItem().click();
+      await fixture.whenStable();
+
+      expect(promptSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it("navigates to the archive and does not prompt through the badge when the flag is on", async () => {
+      featureBasedUpgradePaths$.next(true);
+      const navigateSpy = jest.spyOn(TestBed.inject(Router), "navigate");
+      const promptSpy = jest.spyOn(PremiumBadgeComponent.prototype, "promptForPremium");
+
+      openArchiveUpgradeItem().click();
+      await fixture.whenStable();
+
+      expect(navigateSpy).toHaveBeenCalledWith(["/archive"]);
+      expect(promptSpy).not.toHaveBeenCalled();
     });
   });
 
