@@ -902,6 +902,52 @@
     "message": "Bitwarden support",
     "description": "Link text following the troubleshooting description sentence. 'Bitwarden' should not be translated."
   },
+  "duplicateLogins": {
+    "message": "Duplicate logins"
+  },
+  "noDuplicateLogins": {
+    "message": "No duplicate logins"
+  },
+  "numberOfLogins": {
+    "message": "$COUNT$ logins",
+    "description": "How many copies of a login there are. Always two or more.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "mergeLoginsDesc": {
+    "message": "The ones you choose become one login. The extra copies go to the trash."
+  },
+  "loginsToMerge": {
+    "message": "Logins to merge"
+  },
+  "passwordToKeep": {
+    "message": "Password to keep"
+  },
+  "authenticatorKeyToKeep": {
+    "message": "Authenticator key to keep"
+  },
+  "oldAuthenticatorKey": {
+    "message": "Old authenticator key"
+  },
+  "merge": {
+    "message": "Merge"
+  },
+  "loginsMerged": {
+    "message": "Logins merged"
+  },
+  "couldNotMergeTheLogins": {
+    "message": "Couldn't merge the logins"
+  },
+  "theseLoginsHaveChanged": {
+    "message": "These logins have changed. Check them again before you merge them."
+  },
+  "extraCopiesAreNotInTheTrash": {
+    "message": "The logins were merged, but some extra copies couldn't be moved to the trash. Merge them again to finish."
+  },
   "sendBugReport": {
     "message": "Send bug report"
   },

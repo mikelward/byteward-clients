@@ -1,0 +1,127 @@
+@let review = this.review();
+<popup-page [loading]="groups() == null">
+  <popup-header
+    slot="header"
+    [pageTitle]="'duplicateLogins' | i18n"
+    [backAction]="back"
+    showBackButton
+  >
+    <ng-container slot="end">
+      <app-pop-out></app-pop-out>
+    </ng-container>
+  </popup-header>
+
+  @if (review) {
+    <p bitTypography="body2" class="tw-text-muted">{{ "mergeLoginsDesc" | i18n }}</p>
+
+    <bit-section>
+      <bit-section-header>
+        <h2 bitTypography="h6" id="loginsToMerge">{{ "loginsToMerge" | i18n }}</h2>
+      </bit-section-header>
+      <bit-card>
+        <bit-form-control-group
+          [formControl]="selectedIds"
+          role="group"
+          aria-labelledby="loginsToMerge"
+          class="!tw-mb-0"
+        >
+          @for (login of review.logins; track login.id) {
+            <bit-form-control disableMargin>
+              <input type="checkbox" bitCheckbox [value]="login.id" />
+              <bit-label>{{ login.name }}</bit-label>
+              <bit-hint>
+                {{ "lastEdited" | i18n }}: {{ login.revisionDate | date: "mediumDate" }}<br />
+                {{ websites(login) }}
+              </bit-hint>
+            </bit-form-control>
+          }
+        </bit-form-control-group>
+      </bit-card>
+    </bit-section>
+
+    @for (choice of choices(); track choice.label) {
+      <bit-section>
+        <bit-section-header>
+          <h2 bitTypography="h6" [id]="choice.label">{{ choice.label | i18n }}</h2>
+          <button
+            type="button"
+            slot="end"
+            size="small"
+            [bitIconButton]="isVisible() ? 'bwi-eye-slash' : 'bwi-eye'"
+            [label]="'toggleVisibility' | i18n"
+            [attr.aria-pressed]="isVisible()"
+            (click)="isVisible.set(!isVisible())"
+          ></button>
+        </bit-section-header>
+        <bit-card>
+          <bit-radio-group
+            [formControl]="choice.control"
+            [block]="true"
+            role="radiogroup"
+            [attr.aria-labelledby]="choice.label"
+            class="!tw-mb-0"
+          >
+            @for (option of choice.options; track option.login.id) {
+              <bit-form-control disableMargin>
+                <input type="radio" bitRadio [value]="option.login.id" />
+                <bit-label>
+                  <span class="tw-break-all tw-font-mono">{{
+                    isVisible() ? option.value : "••••••••"
+                  }}</span>
+                </bit-label>
+                <bit-hint>
+                  {{ option.login.name }}<br />
+                  {{ "lastEdited" | i18n }}: {{ option.login.revisionDate | date: "mediumDate" }}
+                </bit-hint>
+              </bit-form-control>
+            }
+          </bit-radio-group>
+        </bit-card>
+      </bit-section>
+    }
+  } @else if (groups()?.length) {
+    <bit-item-group>
+      @for (group of groups(); track group.logins[0].id) {
+        <bit-item>
+          <button type="button" bit-item-content (click)="open(group)">
+            {{ group.site }}
+            <span slot="secondary">{{ group.username || ("noUsername" | i18n) }}</span>
+            <ng-container slot="end">
+              <span bitTypography="body2" class="tw-whitespace-nowrap tw-text-muted">
+                {{ "numberOfLogins" | i18n: group.logins.length }}
+              </span>
+              <bit-icon name="bwi-angle-right" aria-hidden="true" />
+            </ng-container>
+          </button>
+        </bit-item>
+      }
+    </bit-item-group>
+  } @else {
+    <bit-status-lockup class="tw-h-full tw-flex tw-items-center">
+      <ng-container slot="title">{{ "noDuplicateLogins" | i18n }}</ng-container>
+    </bit-status-lockup>
+  }
+
+  @if (review) {
+    <popup-footer slot="footer">
+      <button
+        type="button"
+        bitButton
+        buttonType="primary"
+        [disabled]="!canMerge()"
+        [bitAction]="merge"
+      >
+        {{ "merge" | i18n }}
+      </button>
+      <button
+        type="button"
+        bitButton
+        buttonType="secondary"
+        [disabled]="isBusy()"
+        (click)="close()"
+      >
+        {{ "cancel" | i18n }}
+      </button>
+    </popup-footer>
+  }
+</popup-page>
