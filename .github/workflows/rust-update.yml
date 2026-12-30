@@ -1,0 +1,55 @@
+name: rust-update
+
+# One batched pull request, twice a week, from the shared mikelward/rust-update
+# workflow: every crate in the desktop app's Cargo.lock moves to the newest
+# release compatible with what it replaces, once that release is five days old.
+#
+# Byteward doesn't ship the desktop app, but its Rust checks run here, and
+# RustSec advisories fail them until the crates they name are updated.
+#
+# Pinned to a reviewed commit, unlike the fleet's other consumers, because
+# this is a password manager: a change to rust-update reaches this repository
+# only when someone reads it and moves the pin.
+#
+# Setup, once:
+#   - Create an environment named `update` holding UPDATE_APP_ID and
+#     UPDATE_APP_PRIVATE_KEY, and install that GitHub App on this repository.
+#     Without them, GitHub starts no checks on the batch's pull request.
+#
+# Crates that Cargo.toml pins to an exact version (`=1.2.3`) never move here.
+# Upstream picks those together, so they move when upstream is merged, or by
+# hand when an advisory can't wait. The pull request lists them.
+on:
+  schedule:
+    # Wednesdays and Saturdays at 05:41 UTC. Each repository has its own
+    # minute, so the fleet's batches don't reach crates.io together.
+    - cron: '41 5 * * 3,6'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: rust-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    uses: mikelward/rust-update/.github/workflows/rust-update.yml@a03ac718f24faea19d8738f85c30889097cd974a # main, 2026-12-30
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      issues: write
+    # The publish job reads the App credential from the `update` environment,
+    # and an environment secret reaches a called workflow no other way.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+    with:
+      lockfile: apps/desktop/desktop_native/Cargo.lock
+      # Compiles the workspace and its tests. Running them needs a keyring
+      # daemon, so test.yml does that on the pull request, on Linux, macOS
+      # and Windows.
+      checks: |
+        cargo test --locked --workspace --lib --no-run
+      # Nothing to dispatch: opened as the App, the pull request starts its
+      # own checks.
+      ci-workflow: ''
