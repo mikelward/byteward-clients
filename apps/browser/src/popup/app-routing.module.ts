@@ -123,6 +123,7 @@ import { AdminSettingsComponent } from "../vault/popup/settings/admin-settings.c
 import { AppearanceComponent } from "../vault/popup/settings/appearance.component";
 import { ArchiveComponent } from "../vault/popup/settings/archive.component";
 import { DownloadBitwardenComponent } from "../vault/popup/settings/download-bitwarden.component";
+import { DuplicateLoginsComponent } from "../vault/popup/settings/duplicate-logins/duplicate-logins.component";
 import { FoldersComponent } from "../vault/popup/settings/folders.component";
 import { MoreFromBitwardenPageComponent } from "../vault/popup/settings/more-from-bitwarden-page.component";
 import { TrashComponent } from "../vault/popup/settings/trash.component";
@@ -903,6 +904,12 @@ const routes: Routes = [
     path: AuthExtensionRoute.AccountSwitcher,
     component: AccountSwitcherComponent,
     data: { elevation: 4, doNotSaveUrl: true } satisfies RouteDataProperties,
+  },
+  {
+    path: "duplicate-logins",
+    component: DuplicateLoginsComponent,
+    canActivate: [authGuard],
+    data: { elevation: 2 } satisfies RouteDataProperties,
   },
   {
     path: "trash",
