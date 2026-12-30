@@ -45,6 +45,8 @@ jobs:
         with:
           mode: classify
           pr: ${{ github.event.pull_request.number }}
+      - name: Test the script that writes CHANGES.md
+        run: python3 scripts/byteward/update_changes_test.py
 
   build:
     name: Build ${{ matrix.browser }}
