@@ -902,6 +902,12 @@
     "message": "Bitwarden support",
     "description": "Link text following the troubleshooting description sentence. 'Bitwarden' should not be translated."
   },
+  "sendBugReport": {
+    "message": "Send bug report"
+  },
+  "checkTheBugReport": {
+    "message": "Check this, then download or copy it to send. It can include your email and server address. Passwords, keys and card numbers are hidden where Byteward recognizes them."
+  },
   "download": {
     "message": "Download"
   },

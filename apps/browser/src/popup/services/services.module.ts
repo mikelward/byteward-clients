@@ -337,6 +337,8 @@ const safeProviders: SafeProvider[] = [
     provide: LogService,
     useFactory: (recorder: FlightRecorderLogRecorderService) => {
       const isDev = process.env.ENV === "development";
+      // Byteward: bug reports need the log, so don't wait for the server's feature flag.
+      recorder.setEnabled(true);
       return new ConsoleLogService(isDev, null, recorder);
     },
     deps: [FlightRecorderLogRecorderService],

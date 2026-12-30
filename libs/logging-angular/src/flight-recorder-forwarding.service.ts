@@ -19,10 +19,16 @@ export class FlightRecorderForwardingService {
   /**
    * Starts forwarding to `collector` when the flight recorder flag is on. Events captured before
    * this call are forwarded too. Call after `IpcService.init()` resolves.
+   *
+   * Byteward: with `always`, the server's flag doesn't matter. The browser extension uses it,
+   * because its bug reports need the log.
    */
-  async enable(collector: Endpoint): Promise<void> {
+  async enable(collector: Endpoint, { always = false } = {}): Promise<void> {
     try {
-      if (!(await this.configService.getFeatureFlag(FeatureFlag.PM30935_FlightRecorderTsLogging))) {
+      if (
+        !always &&
+        !(await this.configService.getFeatureFlag(FeatureFlag.PM30935_FlightRecorderTsLogging))
+      ) {
         return;
       }
       enableFlightRecorderForwarding(this.ipcService.client, collector);

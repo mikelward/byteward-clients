@@ -53,9 +53,10 @@ export class InitService {
       await this.sdkLoadService.loadAndInit();
       this.unlockService.init();
       await this.ipcService.init();
-      void this.flightRecorderForwarding.enable({
-        BrowserBackground: { id: "Own" },
-      });
+      void this.flightRecorderForwarding.enable(
+        { BrowserBackground: { id: "Own" } },
+        { always: true },
+      );
       await this.migrationRunner.waitForCompletion(); // Browser background is responsible for migrations
       await this.i18nService.init();
       this.twoFactorService.init();

@@ -7,7 +7,6 @@ import { DeviceType } from "@bitwarden/common/enums";
 import { EnvironmentService } from "@bitwarden/common/platform/abstractions/environment.service";
 import { PlatformUtilsService } from "@bitwarden/common/platform/abstractions/platform-utils.service";
 import { CenterPositionStrategy, DialogService, ItemModule } from "@bitwarden/components";
-import { TroubleshootingDialogComponent } from "@bitwarden/logging-angular";
 import { I18nPipe } from "@bitwarden/ui-common";
 
 import { BrowserApi } from "../../../../platform/browser/browser-api";
@@ -15,6 +14,7 @@ import { PopOutComponent } from "../../../../platform/popup/components/pop-out.c
 import { PopupHeaderComponent } from "../../../../platform/popup/layout/popup-header.component";
 import { PopupPageComponent } from "../../../../platform/popup/layout/popup-page.component";
 import { AboutDialogComponent } from "../about-dialog/about-dialog.component";
+import { BugReportDialogComponent } from "../bug-report/bug-report-dialog.component";
 
 const RateUrls = {
   [DeviceType.ChromeExtension]:
@@ -59,8 +59,8 @@ export class AboutPageV2Component {
     });
   }
 
-  troubleshoot() {
-    TroubleshootingDialogComponent.open(this.dialogService);
+  sendBugReport() {
+    BugReportDialogComponent.open(this.dialogService);
   }
 
   async launchHelp() {
