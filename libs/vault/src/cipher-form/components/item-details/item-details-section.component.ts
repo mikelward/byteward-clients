@@ -44,6 +44,11 @@ import {
 } from "../../abstractions/cipher-form-config.service";
 import { CipherFormContainer } from "../../cipher-form-container";
 
+import { VaultChoiceComponent, VaultOption } from "./vault-choice.component";
+
+/** With more vaults than this, a new item has a dropdown for them instead of radio buttons. */
+const MAX_VAULT_CHOICES = 4;
+
 // FIXME(https://bitwarden.atlassian.net/browse/CL-764): Migrate to OnPush
 // eslint-disable-next-line @angular-eslint/prefer-on-push-component-change-detection
 @Component({
@@ -60,6 +65,7 @@ import { CipherFormContainer } from "../../cipher-form-container";
     IconButtonModule,
     JslibModule,
     CommonModule,
+    VaultChoiceComponent,
   ],
 })
 export class ItemDetailsSectionComponent implements OnInit {
@@ -98,6 +104,9 @@ export class ItemDetailsSectionComponent implements OnInit {
   protected userEmail$ = this.accountService.activeAccount$.pipe(map((account) => account.email));
 
   protected organizations: Organization[] = [];
+
+  /** The vaults a new item can go in, starting with the user's own when it's allowed. */
+  protected vaultOptions: VaultOption[] = [];
 
   protected userId: UserId;
 
@@ -239,6 +248,15 @@ export class ItemDetailsSectionComponent implements OnInit {
     return this.allowOwnershipChange || (isEditingWithOrgs && !isAdminConsoleEdit);
   }
 
+  /** Whether a new item's vault is chosen with radio buttons, rather than in a dropdown. */
+  protected get showVaultChoice() {
+    return (
+      this.config.mode === "add" &&
+      this.showOwnership &&
+      this.vaultOptions.length <= MAX_VAULT_CHOICES
+    );
+  }
+
   get defaultOwner() {
     // Default to personal ownership if permitted or if there are no other alternatives
     // (in which case the top level component will show an error toast on submit)
@@ -255,6 +273,11 @@ export class ItemDetailsSectionComponent implements OnInit {
     this.orgIconTiles = new Map(
       this.organizations.map((org) => [org.id, orgIconTile(org.productTierType)]),
     );
+
+    this.vaultOptions = [
+      ...(this.allowPersonalOwnership ? [{ id: null, name: this.i18nService.t("myVault") }] : []),
+      ...this.organizations.map(({ id, name }) => ({ id, name })),
+    ];
 
     this.userId = await firstValueFrom(this.accountService.activeAccount$.pipe(getUserId));
 

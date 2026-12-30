@@ -184,7 +184,7 @@ describe("CipherFormComponent saved without changes", () => {
         { provide: CipherAuthorizationService, useValue: cipherAuthorizationService },
         { provide: SdkService, useValue: sdkService },
         { provide: CipherService, useValue: mock<CipherService>() },
-        { provide: VaultSettingsService, useValue: { defaultLoginUsername$: of(null) } },
+        { provide: VaultSettingsService, useValue: { defaultLoginUsername$: () => of(null) } },
         { provide: EventCollectionService, useValue: mock<EventCollectionService>() },
         { provide: AuditService, useValue: mock<AuditService>() },
         { provide: CipherFormGenerationService, useValue: mock<CipherFormGenerationService>() },

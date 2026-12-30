@@ -1,10 +1,11 @@
 import { DatePipe } from "@angular/common";
-import { Component } from "@angular/core";
+import { Component, signal, WritableSignal } from "@angular/core";
 import { ComponentFixture, fakeAsync, TestBed, tick } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { mock, MockProxy } from "jest-mock-extended";
 import { BehaviorSubject, delay, of } from "rxjs";
 
+import { ViewCacheService } from "@bitwarden/angular/platform/view-cache";
 import { NudgesService, NudgeType } from "@bitwarden/angular/vault";
 import { AuditService } from "@bitwarden/common/abstractions/audit.service";
 import { AccountService } from "@bitwarden/common/auth/abstractions/account.service";
@@ -18,7 +19,6 @@ import { PlatformUtilsService } from "@bitwarden/common/platform/abstractions/pl
 import { mockAccountServiceWith } from "@bitwarden/common/spec";
 import { UserId } from "@bitwarden/common/types/guid";
 import { TotpService } from "@bitwarden/common/vault/abstractions/totp.service";
-import { VaultSettingsService } from "@bitwarden/common/vault/abstractions/vault-settings/vault-settings.service";
 import { Cipher } from "@bitwarden/common/vault/models/domain/cipher";
 import { CipherView } from "@bitwarden/common/vault/models/view/cipher.view";
 import { Fido2CredentialView } from "@bitwarden/common/vault/models/view/fido2-credential.view";
@@ -34,6 +34,7 @@ import {
 import { CipherFormGenerationService } from "../../abstractions/cipher-form-generation.service";
 import { TotpCaptureService } from "../../abstractions/totp-capture.service";
 import { CipherFormContainer } from "../../cipher-form-container";
+import { DefaultLoginUsernameService } from "../../services/default-login-username.service";
 import { AutofillOptionsComponent } from "../autofill-options/autofill-options.component";
 
 import {
@@ -62,7 +63,8 @@ describe("LoginDetailsSectionComponent", () => {
   let i18nService: MockProxy<I18nService>;
   let configService: MockProxy<ConfigService>;
   let dialogService: MockProxy<DialogService>;
-  let defaultLoginUsername$: BehaviorSubject<string | null>;
+  let defaultUsernames: Record<string, string>;
+  let isUsernameEdited: WritableSignal<boolean>;
   let nudgesService: MockProxy<NudgesService>;
   let premiumUpgradeNudgeService: MockProxy<PremiumUpgradeNudgeService>;
   let upgradePathsFlag$: BehaviorSubject<boolean>;
@@ -99,7 +101,8 @@ describe("LoginDetailsSectionComponent", () => {
       flag === FeatureFlag.PM42214_FeatureBasedUpgradePaths ? upgradePathsFlag$ : of(false),
     );
     dialogService = mock<DialogService>();
-    defaultLoginUsername$ = new BehaviorSubject<string | null>(null);
+    defaultUsernames = {};
+    isUsernameEdited = signal(false);
     nudgesService = mock<NudgesService>();
     nudgesService.showNudgeSpotlight$.mockReturnValue(showTotpNudge$);
     premiumUpgradeNudgeService = mock<PremiumUpgradeNudgeService>();
@@ -120,13 +123,20 @@ describe("LoginDetailsSectionComponent", () => {
         { provide: I18nService, useValue: i18nService },
         { provide: ConfigService, useValue: configService },
         { provide: EventCollectionService, useValue: { collect } },
-        { provide: VaultSettingsService, useValue: { defaultLoginUsername$ } },
+        {
+          provide: DefaultLoginUsernameService,
+          useValue: {
+            getDefaultLoginUsername: async (id: string | null) =>
+              defaultUsernames[id ?? "own"] ?? "",
+          },
+        },
         { provide: AccountService, useValue: mockAccountServiceWith(userId) },
         {
           provide: BillingAccountProfileStateService,
           useValue: billingAccountProfileStateService,
         },
         { provide: NudgesService, useValue: nudgesService },
+        { provide: ViewCacheService, useValue: { signal: () => isUsernameEdited } },
         { provide: PremiumUpgradeNudgeService, useValue: premiumUpgradeNudgeService },
         { provide: TotpService, useValue: totpService },
         { provide: PlatformUtilsService, useValue: mock<PlatformUtilsService>() },
@@ -230,45 +240,134 @@ describe("LoginDetailsSectionComponent", () => {
   describe("default login username", () => {
     beforeEach(() => {
       component.loginDetailsForm.reset();
+      cipherFormContainer.config.mode = "add";
       cipherFormContainer.config.initialValues = undefined;
+      defaultUsernames = { own: "me@example.com", family: "family@example.com" };
     });
 
-    it("prefills the username of a new login with the default username", fakeAsync(() => {
-      defaultLoginUsername$.next("me@example.com");
+    const username = () => component.loginDetailsForm.controls.username.value;
 
+    const openForm = () => {
       component.ngOnInit();
       tick();
+    };
 
-      expect(component.loginDetailsForm.controls.username.value).toBe("me@example.com");
+    const chooseVault = (organizationId: string | null) => {
+      organizationId$.next(organizationId);
+      tick();
+    };
+
+    it("prefills the username of the vault, and switches it along with the vault", fakeAsync(() => {
+      openForm();
+      expect(username()).toBe("me@example.com");
+
+      chooseVault("family");
+      expect(username()).toBe("family@example.com");
+
+      chooseVault("empty");
+      expect(username()).toBe("");
+
+      chooseVault(null);
+      expect(username()).toBe("me@example.com");
     }));
 
-    it("leaves the username empty when no default username is set", fakeAsync(() => {
-      component.ngOnInit();
-      tick();
+    it.each(["typed", ""])(
+      "keeps a username the user changed to '%s'",
+      fakeAsync((changed: string) => {
+        openForm();
+        component.loginDetailsForm.controls.username.setValue(changed);
 
-      expect(component.loginDetailsForm.controls.username.value).toBe("");
+        chooseVault("family");
+
+        expect(username()).toBe(changed);
+      }),
+    );
+
+    it("leaves the username empty when the user clears one they typed in a vault without a default", fakeAsync(() => {
+      openForm();
+      chooseVault("empty");
+      const input = component.loginDetailsForm.controls.username;
+      input.setValue("typed");
+      input.setValue("");
+      input.markAsDirty();
+
+      chooseVault(null);
+
+      expect(username()).toBe("");
     }));
 
     it("prefers an initial username over the default username", fakeAsync(() => {
-      defaultLoginUsername$.next("me@example.com");
       cipherFormContainer.config.initialValues = { username: "from-page" };
 
-      component.ngOnInit();
-      tick();
+      openForm();
+      chooseVault("family");
 
-      expect(component.loginDetailsForm.controls.username.value).toBe("from-page");
+      expect(username()).toBe("from-page");
     }));
 
-    it("does not apply the default username when editing an existing login", fakeAsync(() => {
-      defaultLoginUsername$.next("me@example.com");
-      getInitialCipherView.mockReturnValueOnce({
-        login: Object.assign(new LoginView(), { username: "existing" }),
-      });
+    it.each(["edit", "clone"] as const)(
+      "leaves the username of an existing login alone (%s)",
+      fakeAsync((mode: "edit" | "clone") => {
+        cipherFormContainer.config.mode = mode;
+        getInitialCipherView.mockReturnValueOnce({
+          login: Object.assign(new LoginView(), { username: "me@example.com" }),
+        });
 
-      component.ngOnInit();
-      tick();
+        openForm();
+        chooseVault("family");
 
-      expect(component.loginDetailsForm.controls.username.value).toBe("existing");
+        expect(username()).toBe("me@example.com");
+      }),
+    );
+
+    it.each([
+      ["me@example.com", "family@example.com"],
+      ["typed", "typed"],
+      ["", ""],
+    ])(
+      "restores a draft with the username '%s'",
+      fakeAsync((draft: string, afterSwitching: string) => {
+        const cipher = { login: Object.assign(new LoginView(), { username: draft }) };
+        getInitialCipherView.mockReturnValueOnce(cipher).mockReturnValueOnce(cipher);
+
+        openForm();
+        expect(username()).toBe(draft);
+
+        chooseVault("family");
+        expect(username()).toBe(afterSwitching);
+      }),
+    );
+
+    it.each(["", "me@example.com"])(
+      "remembers in a draft that the user edited the username to '%s'",
+      fakeAsync((edited: string) => {
+        defaultUsernames.own = edited;
+        openForm();
+        const input = component.loginDetailsForm.controls.username;
+        input.markAsDirty();
+        input.setValue("typed");
+        input.setValue(edited);
+
+        // Close the form and open it again with the draft
+        fixture.destroy();
+        fixture = TestBed.createComponent(LoginDetailsSectionComponent);
+        component = fixture.componentInstance;
+        const cipher = { login: Object.assign(new LoginView(), { username: edited }) };
+        getInitialCipherView.mockReturnValueOnce(cipher).mockReturnValueOnce(cipher);
+        openForm();
+        chooseVault("family");
+
+        expect(username()).toBe(edited);
+      }),
+    );
+
+    it("forgets the edit when starting another login", fakeAsync(() => {
+      isUsernameEdited.set(true);
+
+      openForm();
+
+      expect(isUsernameEdited()).toBe(false);
+      expect(username()).toBe("me@example.com");
     }));
   });
 

@@ -48,21 +48,35 @@ describe("VaultSettingsService", () => {
 
   describe("defaultLoginUsername$", () => {
     it("defaults to null when no value is stored", async () => {
-      const result = await firstValueFrom(service.defaultLoginUsername$);
+      const result = await firstValueFrom(service.defaultLoginUsername$(null));
       expect(result).toBeNull();
     });
 
     it("emits the trimmed value after setDefaultLoginUsername", async () => {
-      await service.setDefaultLoginUsername("  me@example.com ");
-      const result = await firstValueFrom(service.defaultLoginUsername$);
+      await service.setDefaultLoginUsername(null, "  me@example.com ");
+      const result = await firstValueFrom(service.defaultLoginUsername$(null));
       expect(result).toBe("me@example.com");
     });
 
     it("clears the value when set to an empty string", async () => {
-      await service.setDefaultLoginUsername("me@example.com");
-      await service.setDefaultLoginUsername("   ");
-      const result = await firstValueFrom(service.defaultLoginUsername$);
+      await service.setDefaultLoginUsername(null, "me@example.com");
+      await service.setDefaultLoginUsername(null, "   ");
+      const result = await firstValueFrom(service.defaultLoginUsername$(null));
       expect(result).toBeNull();
+    });
+
+    it("keeps a username for each vault", async () => {
+      await service.setDefaultLoginUsername(null, "me@example.com");
+      await service.setDefaultLoginUsername("family", " family@example.com ");
+      await service.setDefaultLoginUsername("work", "work@example.com");
+      await service.setDefaultLoginUsername("work", " ");
+
+      const usernames = await Promise.all(
+        [null, "family", "work", "other"].map((id) =>
+          firstValueFrom(service.defaultLoginUsername$(id)),
+        ),
+      );
+      expect(usernames).toEqual(["me@example.com", "family@example.com", null, null]);
     });
   });
 });

@@ -2165,8 +2165,8 @@
   "defaultLoginUsername": {
     "message": "Default username for new logins"
   },
-  "defaultLoginUsernameDesc": {
-    "message": "Prefilled in the username field when you create a new login, for example your email address."
+  "defaultLoginUsernameBlankDesc": {
+    "message": "Leave blank to use the most common one in the vault."
   },
   "disableAutoTotpCopyDesc": {
     "message": "If a login has an authenticator key, copy the TOTP verification code to your clip-board when you autofill the login."

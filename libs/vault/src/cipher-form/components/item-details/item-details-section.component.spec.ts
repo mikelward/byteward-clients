@@ -1017,4 +1017,71 @@ describe("ItemDetailsSectionComponent", () => {
       },
     );
   });
+
+  describe("choosing the vault of a new item", () => {
+    const addItem = async (organizations: number, organizationDataOwnershipDisabled = true) => {
+      i18nService.t.mockImplementation((key) => key);
+      getInitialCipherView.mockReturnValue(null);
+      component.config = {
+        ...component.config,
+        mode: "add",
+        organizationDataOwnershipDisabled,
+        organizations: Array.from(
+          { length: organizations },
+          (_, i) => ({ id: `org${i + 1}`, name: `Org ${i + 1}` }) as Organization,
+        ),
+      };
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    const radios = () =>
+      Array.from<HTMLInputElement>(fixture.nativeElement.querySelectorAll("input[type=radio]"));
+    const labels = () => radios().map((radio) => radio.labels?.[0]?.textContent?.trim());
+    const dropdown = () =>
+      fixture.nativeElement.querySelector("bit-select[formControlName=organizationId]");
+
+    it("offers every vault as a radio button, starting with the user's own", async () => {
+      await addItem(2);
+
+      expect(labels()).toEqual(["myVault", "Org 1", "Org 2"]);
+      expect(radios().map((radio) => radio.checked)).toEqual([true, false, false]);
+      expect(dropdown()).toBeNull();
+    });
+
+    it("moves the item to the vault the user clicks, and back", async () => {
+      await addItem(1);
+      const organizationId = component.itemDetailsForm.controls.organizationId;
+
+      radios()[1].click();
+      expect(organizationId.value).toBe("org1");
+      fixture.detectChanges();
+      expect(radios().map((radio) => radio.checked)).toEqual([false, true]);
+
+      radios()[0].click();
+      expect(organizationId.value).toBeNull();
+    });
+
+    it("leaves out the user's own vault when it isn't allowed", async () => {
+      await addItem(2, false);
+
+      expect(labels()).toEqual(["Org 1", "Org 2"]);
+      expect(radios().map((radio) => radio.checked)).toEqual([true, false]);
+    });
+
+    it("keeps the dropdown when there are many vaults", async () => {
+      await addItem(4);
+
+      expect(radios()).toHaveLength(0);
+      expect(dropdown()).not.toBeNull();
+    });
+
+    it("shows no choice when there is only one vault", async () => {
+      await addItem(0);
+
+      expect(radios()).toHaveLength(0);
+      expect(dropdown()).toBeNull();
+    });
+  });
 });
