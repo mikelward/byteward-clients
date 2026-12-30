@@ -23,4 +23,9 @@ export type PassphraseGenerationOptions = {
    * This value defaults to `false`.
    */
   includeNumber?: boolean;
+
+  /** Byteward: What the passphrase starts with.
+   * This is empty or one of `StartCharacters`. This value defaults to empty.
+   */
+  startCharacter?: string;
 };

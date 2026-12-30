@@ -30,11 +30,13 @@ import {
   FormFieldModule,
   TypographyModule,
   CheckboxModule,
+  SelectModule,
 } from "@bitwarden/components";
 import {
   CredentialGeneratorService,
   PasswordGenerationOptions,
   BuiltIn,
+  StartCharacters,
 } from "@bitwarden/generator-core";
 import { I18nPipe } from "@bitwarden/ui-common";
 
@@ -49,6 +51,7 @@ const Controls = Object.freeze({
   minNumber: "minNumber",
   minSpecial: "minSpecial",
   avoidAmbiguous: "avoidAmbiguous",
+  startCharacter: "startCharacter",
 });
 
 /** Options group for passwords */
@@ -66,6 +69,7 @@ const Controls = Object.freeze({
     CardComponent,
     FormFieldModule,
     CheckboxModule,
+    SelectModule,
     AsyncPipe,
     JslibModule,
     I18nPipe,
@@ -136,6 +140,7 @@ export class PasswordSettingsComponent implements OnInit, OnChanges, OnDestroy {
     [Controls.minNumber]: [0],
     [Controls.minSpecial]: [0],
     [Controls.avoidAmbiguous]: [false],
+    [Controls.startCharacter]: [""],
   });
 
   private get numbers() {
@@ -209,7 +214,9 @@ export class PasswordSettingsComponent implements OnInit, OnChanges, OnDestroy {
         );
 
         // skips reactive event emissions to break a subscription cycle
-        this.settings.patchValue(state, { emitEvent: false });
+        // Byteward: a missing start character has to clear the one that is shown
+        const startCharacter = state.startCharacter ?? "";
+        this.settings.patchValue({ ...state, startCharacter }, { emitEvent: false });
       });
 
     // explain policy & disable policy-overridden fields
@@ -302,6 +309,9 @@ export class PasswordSettingsComponent implements OnInit, OnChanges, OnDestroy {
       )
       .subscribe(settings);
   }
+
+  /** Byteward: the choices for `startCharacter` */
+  protected readonly startCharacters = StartCharacters;
 
   private saveSettings = new Subject<string>();
   save(site: string = "component api call") {

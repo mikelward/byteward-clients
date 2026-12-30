@@ -1359,6 +1359,17 @@
   "numWords": {
     "message": "Number of words"
   },
+  "startWith": {
+    "message": "Start with",
+    "description": "A password generator setting. Its value is None or the character that generated passwords start with."
+  },
+  "startWithDesc": {
+    "message": "Helps hide passwords in bug reports"
+  },
+  "startWithNone": {
+    "message": "None",
+    "description": "The value of 'Start with' when generated passwords can start with any character."
+  },
   "wordSeparator": {
     "message": "Word separator"
   },

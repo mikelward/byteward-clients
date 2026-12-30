@@ -45,6 +45,7 @@ const passphrase: GeneratorMetadata<PassphraseGenerationOptions> = {
           "wordSeparator",
           "capitalize",
           "includeNumber",
+          "startCharacter",
         ]),
         state: GENERATOR_DISK,
         initial: {

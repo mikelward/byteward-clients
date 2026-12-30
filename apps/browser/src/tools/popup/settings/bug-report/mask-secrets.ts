@@ -115,12 +115,21 @@ const PASSWORD_SYMBOL = /[!$%^&*#+~?|]/;
 const CODE_WORD =
   /^(?:(?:[a-z_]\w*\.)+[\w.$-]+|[a-z]\w+\$|[A-Z]\w+#\w+|\d+(?:\.\d+)+\+\w+|\w+\/\*|\*\.[\w.-]+)$/;
 
+/**
+ * A generated password or passphrase that starts with a "/", "_" or "-" the user chose in the
+ * generator. The other characters on offer are in {@link PASSWORD_SYMBOL}. Passwords need a letter
+ * and a digit, and passphrases at least three words, to tell them from paths and names in code.
+ */
+const GENERATED_WORD =
+  /^[/_-](?:(?=\D*\d)(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9@]{7,}|[A-Za-z]+\d?(?:([_.-])[A-Za-z]+\d?)(?:\1[A-Za-z]+\d?)+)$/;
+
 const NAMED_CARD_NUMBER = /(\b(?:card_?)?number"?\s*[=:]\s*"?)(\d(?:[ -]?\d){11,18})(?!\d)/gi;
 
 /**
  * Hides what is clearly a password, PIN, token, key or card security code in `text`, and all but
  * the last four digits of long numbers. A word with a symbol that passwords often have is hidden
- * too, unless it is clearly code. Everything else is kept, so a bug report stays useful.
+ * too, unless it is clearly code, and so is one that looks like it came from the generator with a
+ * start character. Everything else is kept, so a bug report stays useful.
  *
  * This finds secrets by their name or their shape, so it can miss one that has neither. The
  * Android app has the same rules, in `BugReportMask.kt`.
@@ -139,6 +148,9 @@ export function maskSecrets(text: string): string {
 
 /** Whether a word has a password's symbols, other than the "!" or "?" that ends a sentence. */
 function isPasswordLike(match: string): boolean {
+  if (GENERATED_WORD.test(match.replace(/[!?.]+$/, ""))) {
+    return true;
+  }
   const word = /\d/.test(match) ? match : match.replace(/[!?.]+$/, "");
   return PASSWORD_SYMBOL.test(word) && /[\p{L}\d]/u.test(word) && !CODE_WORD.test(word);
 }

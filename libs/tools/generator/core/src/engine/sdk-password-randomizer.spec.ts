@@ -62,6 +62,56 @@ describe("SdkPasswordRandomizer", () => {
       });
     });
 
+    it("puts the start character in front and counts it in the length", async () => {
+      const { client, generator } = createMockClient();
+      generator.password.mockReturnValue("aB3xK9");
+      const sdk = new SdkPasswordRandomizer(
+        () => Promise.resolve(client),
+        () => 0,
+      );
+
+      const result = await sdk.generate(
+        { algorithm: Algorithm.password },
+        { length: 7, startCharacter: "/" },
+      );
+
+      expect(result.credential).toBe("/aB3xK9");
+      expect(generator.password).toHaveBeenCalledWith(expect.objectContaining({ length: 6 }));
+    });
+
+    it("puts the start character in front of a passphrase", async () => {
+      const { client, generator } = createMockClient();
+      generator.passphrase.mockReturnValue("correct-horse-battery");
+      const sdk = new SdkPasswordRandomizer(
+        () => Promise.resolve(client),
+        () => 0,
+      );
+
+      const result = await sdk.generate(
+        { algorithm: Algorithm.passphrase },
+        { numWords: 3, startCharacter: "_" },
+      );
+
+      expect(result.credential).toBe("_correct-horse-battery");
+    });
+
+    it.each(["", "ab", "a", undefined])("ignores %p as a start character", async (character) => {
+      const { client, generator } = createMockClient();
+      generator.password.mockReturnValue("aB3xK9");
+      const sdk = new SdkPasswordRandomizer(
+        () => Promise.resolve(client),
+        () => 0,
+      );
+
+      const result = await sdk.generate(
+        { algorithm: Algorithm.password },
+        { length: 6, startCharacter: character },
+      );
+
+      expect(result.credential).toBe("aB3xK9");
+      expect(generator.password).toHaveBeenCalledWith(expect.objectContaining({ length: 6 }));
+    });
+
     it("passes ambiguous: false through to the SDK as avoidAmbiguous: true", async () => {
       // Regression test for the semantic-inversion bug where `avoidAmbiguous` was
       // mapped directly from `ambiguous` instead of being negated. Storage

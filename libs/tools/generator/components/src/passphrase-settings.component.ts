@@ -30,11 +30,13 @@ import {
   TypographyModule,
   FormFieldModule,
   CheckboxModule,
+  SelectModule,
 } from "@bitwarden/components";
 import {
   CredentialGeneratorService,
   PassphraseGenerationOptions,
   BuiltIn,
+  StartCharacters,
 } from "@bitwarden/generator-core";
 import { I18nPipe } from "@bitwarden/ui-common";
 
@@ -43,6 +45,7 @@ const Controls = Object.freeze({
   includeNumber: "includeNumber",
   capitalize: "capitalize",
   wordSeparator: "wordSeparator",
+  startCharacter: "startCharacter",
 });
 
 /** Options group for passphrases */
@@ -60,6 +63,7 @@ const Controls = Object.freeze({
     CardComponent,
     FormFieldModule,
     CheckboxModule,
+    SelectModule,
     AsyncPipe,
     JslibModule,
     I18nPipe,
@@ -134,6 +138,7 @@ export class PassphraseSettingsComponent implements OnInit, OnChanges, OnDestroy
     [Controls.wordSeparator]: [""],
     [Controls.capitalize]: [false],
     [Controls.includeNumber]: [false],
+    [Controls.startCharacter]: [""],
   });
 
   async ngOnInit() {
@@ -152,7 +157,9 @@ export class PassphraseSettingsComponent implements OnInit, OnChanges, OnDestroy
         takeUntil(this.destroyed$),
       )
       .subscribe(({ state, constraints }) => {
-        this.settings.patchValue(state, { emitEvent: false });
+        // Byteward: a missing start character has to clear the one that is shown
+        const startCharacter = state.startCharacter ?? "";
+        this.settings.patchValue({ ...state, startCharacter }, { emitEvent: false });
 
         let boundariesHint = this.i18nService.t(
           "spinboxBoundariesHint",
@@ -204,6 +211,9 @@ export class PassphraseSettingsComponent implements OnInit, OnChanges, OnDestroy
 
   /** attribute binding for wordSeparator[maxlength] */
   protected wordSeparatorMaxLength: number = 0;
+
+  /** Byteward: the choices for `startCharacter` */
+  protected readonly startCharacters = StartCharacters;
 
   private saveSettings = new Subject<string>();
   save(source: string = "component api call") {

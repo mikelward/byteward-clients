@@ -36,6 +36,9 @@ export class PassphrasePolicyConstraints implements StateConstraints<PassphraseG
       includeNumber: enforceConstant(state.includeNumber, this.constraints.includeNumber),
       numWords: fitToBounds(state.numWords, this.constraints.numWords),
     };
+    if (state.startCharacter) {
+      result.startCharacter = state.startCharacter;
+    }
 
     return result;
   }

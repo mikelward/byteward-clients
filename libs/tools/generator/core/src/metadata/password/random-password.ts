@@ -51,6 +51,7 @@ const password: GeneratorMetadata<PasswordGeneratorSettings> = deepFreeze({
           "minNumber",
           "special",
           "minSpecial",
+          "startCharacter",
         ]),
         state: GENERATOR_DISK,
         initial: {
