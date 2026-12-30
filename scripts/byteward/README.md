@@ -16,3 +16,12 @@ CHROMIUM_PATH=/path/to/chrome node scripts/byteward/generate.mjs
 ```
 
 `CHROMIUM_PATH` is only needed when Playwright's own Chromium isn't installed.
+
+# List of our changes
+
+[CHANGES.md](../../CHANGES.md) links every commit that isn't in Bitwarden's version. Rewrite it
+once `main` has been rebased onto upstream, since that changes every commit's hash:
+
+```sh
+scripts/byteward/update-changes.py
+```
