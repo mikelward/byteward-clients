@@ -1,3 +1,10 @@
+// bit-dialog uses IntersectionObserver, which isn't available in jsdom.
+global.IntersectionObserver = jest.fn().mockImplementation(() => ({
+  observe: jest.fn(),
+  unobserve: jest.fn(),
+  disconnect: jest.fn(),
+})) as unknown as typeof IntersectionObserver;
+
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Router } from "@angular/router";
 import { mock } from "jest-mock-extended";

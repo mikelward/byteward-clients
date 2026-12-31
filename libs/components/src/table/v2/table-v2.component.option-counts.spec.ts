@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, NgZone, effect, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 
@@ -85,6 +85,7 @@ describe("BitTableV2Component option counts", () => {
   let typeChip: FilterMenuComponent;
 
   const folderCounts = () => [...folderChip.optionCounts().values()];
+  const tick = () => TestBed.inject(NgZone).run(() => TestBed.tick());
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -110,7 +111,7 @@ describe("BitTableV2Component option counts", () => {
         folderChip.optionCounts();
       }),
     );
-    TestBed.tick();
+    tick();
     host.takeRowTests();
   });
 
@@ -120,7 +121,7 @@ describe("BitTableV2Component option counts", () => {
 
   it("does not count a chip's options again when only that chip's own selection changes", () => {
     folderChip.toggle("work");
-    TestBed.tick();
+    tick();
 
     // One pass to filter the table's rows, and none to recount: an option's count is taken
     // with its own chip cleared, so the chip's selection can't change it.
@@ -130,7 +131,7 @@ describe("BitTableV2Component option counts", () => {
 
   it("counts a chip's options again when another chip's selection changes", () => {
     typeChip.toggle("card");
-    TestBed.tick();
+    tick();
 
     expect(host.takeRowTests()).toBe(items.length * 2);
     expect(folderCounts()).toEqual([0, 1]);

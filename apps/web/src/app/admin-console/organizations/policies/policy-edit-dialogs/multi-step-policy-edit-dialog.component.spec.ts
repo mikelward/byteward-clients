@@ -6,7 +6,7 @@ global.IntersectionObserver = jest.fn().mockImplementation(() => ({
 })) as any;
 
 import { DialogRef as CdkDialogRef } from "@angular/cdk/dialog";
-import { NO_ERRORS_SCHEMA } from "@angular/core";
+import { NO_ERRORS_SCHEMA, NgZone } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, UntypedFormGroup } from "@angular/forms";
 import { Router } from "@angular/router";
@@ -66,12 +66,20 @@ describe("MultiStepPolicyEditDialogComponent", () => {
     organization: { id: "org-1" } as Organization,
   };
 
+  let ngAfterViewInitSpy: jest.SpyInstance;
+
   beforeEach(async () => {
     toastService = mock<ToastService>();
     i18nService = mock<I18nService>();
     i18nService.t.mockReturnValue("translated");
     dialogRef = mock<DialogRef<PolicyEditDialogResult>>();
     policyComponent = mock<BasePolicyEditComponent>();
+    // Unit tests set state directly via setupSteps() rather than running ngAfterViewInit
+    // (which calls load() and createComponent() against the bare mock policy class).
+    // Spy on the prototype before createComponent() because Angular caches the hook reference.
+    ngAfterViewInitSpy = jest
+      .spyOn(MultiStepPolicyEditDialogComponent.prototype, "ngAfterViewInit")
+      .mockResolvedValue(undefined);
 
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule],
@@ -92,8 +100,10 @@ describe("MultiStepPolicyEditDialogComponent", () => {
 
     fixture = TestBed.createComponent(MultiStepPolicyEditDialogComponent);
     component = fixture.componentInstance;
-    // Intentionally skip detectChanges() to avoid triggering ngAfterViewInit,
-    // which calls load() and policyFormViewRef() in the real component.
+  });
+
+  afterEach(() => {
+    ngAfterViewInitSpy?.mockRestore();
   });
 
   /** Sets up the component state as if ngAfterViewInit had run with the given steps. */
@@ -197,13 +207,15 @@ describe("MultiStepPolicyEditDialogComponent", () => {
   });
 
   describe("saveDisabled signal", () => {
-    // These tests set state directly via setupSteps() and use TestBed.flushEffects() to
-    // propagate signal changes. This avoids detectChanges(), which would trigger the async
-    // ngAfterViewInit and its createComponent() call against the bare (undecorated) test class.
+    // These tests set state directly via setupSteps() and flush effects inside NgZone to
+    // propagate signal changes without re-entering ApplicationRef.tick (NG0101). This avoids
+    // detectChanges(), which would trigger the async ngAfterViewInit and its createComponent()
+    // call against the bare (undecorated) test class.
+    const flushEffects = () => TestBed.inject(NgZone).run(() => TestBed.flushEffects());
 
     it("is true when the current step's disableSave observable emits true", () => {
       setupSteps([{ disableSave: of(true) }]);
-      TestBed.flushEffects();
+      flushEffects();
 
       expect((component as any).saveDisabled()).toBe(true);
     });
@@ -211,7 +223,7 @@ describe("MultiStepPolicyEditDialogComponent", () => {
     it("is true on the first step when the policy form has not changed", () => {
       policyComponent.data = new UntypedFormGroup({});
       setupSteps([{}]);
-      TestBed.flushEffects();
+      flushEffects();
 
       expect((component as any).saveDisabled()).toBe(true);
     });
@@ -220,7 +232,7 @@ describe("MultiStepPolicyEditDialogComponent", () => {
       policyComponent.data = undefined;
       changePolicy();
       setupSteps([{}]);
-      TestBed.flushEffects();
+      flushEffects();
 
       expect((component as any).saveDisabled()).toBe(false);
     });
@@ -229,7 +241,7 @@ describe("MultiStepPolicyEditDialogComponent", () => {
       policyComponent.data = new UntypedFormGroup({});
       changePolicy();
       setupSteps([{}]);
-      TestBed.flushEffects();
+      flushEffects();
 
       expect((component as any).saveDisabled()).toBe(false);
     });
@@ -237,10 +249,10 @@ describe("MultiStepPolicyEditDialogComponent", () => {
     it("does not require policy changes on steps after the first", () => {
       policyComponent.data = new UntypedFormGroup({});
       setupSteps([{}, {}]);
-      TestBed.flushEffects();
+      flushEffects();
 
       component.currentStep.set(1);
-      TestBed.flushEffects();
+      flushEffects();
 
       expect((component as any).saveDisabled()).toBe(false);
     });
@@ -248,10 +260,10 @@ describe("MultiStepPolicyEditDialogComponent", () => {
     it("reflects the new step's disableSave after advancing to the next step", () => {
       policyComponent.data = undefined;
       setupSteps([{}, { disableSave: of(true) }]);
-      TestBed.flushEffects();
+      flushEffects();
 
       component.currentStep.set(1);
-      TestBed.flushEffects();
+      flushEffects();
 
       expect((component as any).saveDisabled()).toBe(true);
     });
@@ -263,7 +275,10 @@ describe("MultiStepPolicyEditDialogComponent", () => {
    * the REAL policy components (not test doubles) through the REAL dialog.
    */
   describe("Real policy rendering", () => {
+    const flushEffects = () => TestBed.inject(NgZone).run(() => TestBed.flushEffects());
+
     async function setupRealPolicy(policy: BasePolicyEditDefinition) {
+      ngAfterViewInitSpy.mockRestore();
       const data: PolicyEditDialogData = {
         policy,
         organization: {
@@ -353,18 +368,18 @@ describe("MultiStepPolicyEditDialogComponent", () => {
         ["OrganizationDataOwnershipPolicy", () => new OrganizationDataOwnershipPolicy()],
       ])("%s is disabled on load and enabled once edited", async (_name, createPolicy) => {
         const { fixture, component } = await setupRealPolicy(createPolicy());
-        TestBed.flushEffects();
+        flushEffects();
 
         expect(component.saveDisabled()).toBe(true);
 
         component.policyComponent().enabled.setValue(true);
-        TestBed.flushEffects();
+        flushEffects();
         fixture.detectChanges();
 
         expect(component.saveDisabled()).toBe(false);
 
         component.policyComponent().enabled.setValue(false);
-        TestBed.flushEffects();
+        flushEffects();
 
         expect(component.saveDisabled()).toBe(true);
       });
@@ -374,11 +389,11 @@ describe("MultiStepPolicyEditDialogComponent", () => {
         const policyComponent = component.policyComponent();
 
         policyComponent.data.controls.minLength.setValue(20);
-        TestBed.flushEffects();
+        flushEffects();
         expect(component.saveDisabled()).toBe(false);
 
         policyComponent.data.controls.minLength.setValue(12);
-        TestBed.flushEffects();
+        flushEffects();
         expect(component.saveDisabled()).toBe(true);
       });
     });

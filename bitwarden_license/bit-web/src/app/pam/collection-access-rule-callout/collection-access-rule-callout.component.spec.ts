@@ -87,7 +87,10 @@ describe("CollectionAccessRuleCalloutComponent", () => {
       imports: [CollectionAccessRuleCalloutComponent],
       providers: [
         // The link's target, so clicking it navigates rather than logging an unmatched-route error.
-        provideRouter([{ path: "organizations/:organizationId/pam/access-rules", children: [] }]),
+        provideRouter([
+          { path: "organizations/:organizationId/pam/access-rules", children: [] },
+          { path: "organizations/:organizationId/pam/access-rules/:ruleId", children: [] },
+        ]),
         {
           provide: GovernedCollectionsService,
           useFactory: () => new GovernedCollectionsService(accessRuleSdkService, logService),

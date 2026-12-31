@@ -1320,7 +1320,9 @@ describe("SharedFoldersComponent", () => {
     beforeEach(async () => {
       await setup({ collections: [collection({ id: "col-a", name: "Engineering" })] });
       fixture.detectChanges();
-      navigate = jest.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+      const router = TestBed.inject(Router);
+      navigate = jest.spyOn(router, "navigate").mockResolvedValue(true);
+      jest.spyOn(router, "navigateByUrl").mockResolvedValue(true);
     });
 
     /** The `role="cell"` divs of the first body row, in column order. */
