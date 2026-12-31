@@ -121,6 +121,7 @@ class ReleasePlanAndStampTest(unittest.TestCase):
         self.git("tag", "v2026.12.0.2")
         self.commit("docs: Update CHANGES.md", {"CHANGES.md": "updated"})
         self.commit("Update Rust deps", {"apps/desktop/Cargo.lock": "rust"})
+        self.commit("Add store screenshots", {"apps/browser/store/chrome/1-vault.png": "png"})
 
         _, count = release.compute_version(self.root)
         last_tag = release.find_previous_tag(count)

@@ -29,5 +29,6 @@ scripts/byteward/update-changes.py
 # Browser extension releases
 
 `release.py` is used by `.github/workflows/release.yml` to compute versions and release notes,
-stamp the manifests, and publish extension zips to GitHub Releases. See
-[docs/byteward-releases.md](../../docs/byteward-releases.md).
+stamp the manifests, and publish extension zips to GitHub Releases.
+`generate-store-screenshots.py` renders the Chrome Web Store screenshots and promo tiles into
+`apps/browser/store/chrome/`. See [docs/byteward-releases.md](../../docs/byteward-releases.md).
