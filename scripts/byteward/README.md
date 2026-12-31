@@ -25,3 +25,9 @@ once `main` has been rebased onto upstream, since that changes every commit's ha
 ```sh
 scripts/byteward/update-changes.py
 ```
+
+# Browser extension releases
+
+`release.py` is used by `.github/workflows/release.yml` to compute versions and release notes,
+stamp the manifests, and publish extension zips to GitHub Releases. See
+[docs/byteward-releases.md](../../docs/byteward-releases.md).
