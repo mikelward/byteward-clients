@@ -24,18 +24,24 @@ const typescriptStrictPluginPath = JSON.stringify(
 );
 
 const librariesDirectory = path.join(__dirname, "..", "libs");
+const bitwardenLicenseLibraries = ["bit-common", "bit-pam", "bit-pam-components", "bit-sm"].map(
+  (name) => path.join(__dirname, "..", "bitwarden_license", name, "tsconfig.json"),
+);
 
-const files = fs
-  .readdirSync(librariesDirectory, { recursive: true })
-  .map((file) => path.join(librariesDirectory, file))
-  .filter((file) => {
-    const name = path.basename(file);
-    return name === "tsconfig.json";
-  })
-  .filter((path) => {
-    // Exclude shared since it's not actually a library
-    return !path.includes("libs/shared/");
-  });
+const files = [
+  ...fs
+    .readdirSync(librariesDirectory, { recursive: true })
+    .map((file) => path.join(librariesDirectory, file))
+    .filter((file) => {
+      const name = path.basename(file);
+      return name === "tsconfig.json";
+    })
+    .filter((filePath) => {
+      // Exclude shared since it's not actually a library
+      return !filePath.includes("libs/shared/");
+    }),
+  ...bitwardenLicenseLibraries,
+];
 
 concurrently(
   [
