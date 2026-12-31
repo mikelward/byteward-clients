@@ -329,7 +329,9 @@ describe("MyFoldersComponent", () => {
     let navigate: jest.SpyInstance;
 
     beforeEach(() => {
-      navigate = jest.spyOn(TestBed.inject(Router), "navigate").mockResolvedValue(true);
+      const router = TestBed.inject(Router);
+      navigate = jest.spyOn(router, "navigate").mockResolvedValue(true);
+      jest.spyOn(router, "navigateByUrl").mockResolvedValue(true);
     });
 
     /** The `role="cell"` divs of the first body row ("Banking", id 2), in column order. */

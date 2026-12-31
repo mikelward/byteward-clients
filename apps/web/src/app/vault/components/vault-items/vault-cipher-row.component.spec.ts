@@ -98,7 +98,11 @@ describe("VaultCipherRowComponent", () => {
         { provide: I18nService, useValue: { t: (key: string) => key } },
         {
           provide: EnvironmentService,
-          useValue: { environment$: new BehaviorSubject({}).asObservable() },
+          useValue: {
+            environment$: new BehaviorSubject({
+              getIconsUrl: () => "https://icons.example.com",
+            }).asObservable(),
+          },
         },
         {
           provide: DomainSettingsService,
@@ -430,7 +434,11 @@ describe("VaultCipherRowComponent", () => {
           { provide: I18nService, useValue: { t: (key: string) => key } },
           {
             provide: EnvironmentService,
-            useValue: { environment$: new BehaviorSubject({}).asObservable() },
+            useValue: {
+              environment$: new BehaviorSubject({
+                getIconsUrl: () => "https://icons.example.com",
+              }).asObservable(),
+            },
           },
           {
             provide: DomainSettingsService,
