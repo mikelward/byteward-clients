@@ -7,6 +7,17 @@ up to date.
 
 <!-- Written by scripts/byteward/update-changes.py -->
 
+- 2026-12-31: [test: Fix Angular runtime and mock errors in component specs](https://github.com/mikelward/byteward-clients/commit/b7953e4f9e0bb0ea7429880c1ca5074e3904e876)
+- 2026-12-31: [Avoid Angular runtime warnings in async actions, pricing, and URIs](https://github.com/mikelward/byteward-clients/commit/dc73daaf04a58a8160a7bffa16860587797e54db)
+- 2026-12-31: [ci: Upgrade actions/download-artifact to v8 in release workflow](https://github.com/mikelward/byteward-clients/commit/65e2b9a9ab1ab0f2b0e63b3a3e3c55ffdf0b5a07)
+- 2026-12-31: [ci: Shard Libs tests, run bit-sm, and drop unused Codecov steps](https://github.com/mikelward/byteward-clients/commit/8075141aa0a832bfcd0aac6a303c6abb95578b11)
+- 2026-12-31: [ci: Enable isolatedModules in Jest tsconfigs](https://github.com/mikelward/byteward-clients/commit/41c551766fbfb455ab397ecf583507fbe5d56567)
+- 2026-12-31: [Add Chrome Web Store screenshots and promo tiles](https://github.com/mikelward/byteward-clients/commit/fc7bed8b513c3a2c2b32a246a6615d3297e9ef81)
+- 2026-12-31: [Publish browser extension releases automatically](https://github.com/mikelward/byteward-clients/commit/68382792bfcfd1305391edf1ba347b4eeafbe2d2)
+- 2026-12-30: [ci: Block install scripts from npm packages](https://github.com/mikelward/byteward-clients/commit/8637ccd92fefe9fd8db06c1cac9ba8e276520002)
+- 2026-12-30: [Update dependencies](https://github.com/mikelward/byteward-clients/commit/969ddfd20c1c8a83c48602c18670c1d7c44dcc06)
+- 2026-12-30: [ci: Update the desktop app's Rust crates twice a week](https://github.com/mikelward/byteward-clients/commit/efaa4e9f50a794957f503a1f0a4246b8748906e5)
+- 2026-12-30: [docs: List our commits that aren't in Bitwarden's version](https://github.com/mikelward/byteward-clients/commit/06142a6128f3f8c4cae60db33e655b2428ccb09c)
 - 2026-12-30: [Choose a character that generated passwords start with](https://github.com/mikelward/byteward-clients/commit/278a7b39646dbce5e0a5055ba2f0f93206de6f2d)
 - 2026-12-30: [Fill in each vault's own username on new logins](https://github.com/mikelward/byteward-clients/commit/28a9a92282930da34702c21d76b6f1c85acbbfe8)
 - 2026-12-30: [Add a Duplicate logins page to Settings > Vault](https://github.com/mikelward/byteward-clients/commit/48772dc0039fba60abcba698beefacc958b57eb7)
