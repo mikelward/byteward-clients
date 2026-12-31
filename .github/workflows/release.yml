@@ -1,40 +1,85 @@
 name: release
 
-# Builds the browser extension for Chrome, Edge and Firefox and attaches the
-# store-ready zips, with checksums, to a GitHub release.
+# Builds the browser extension for Chrome, Edge and Firefox on every push to
+# main that changes it, waits for upstream's test.yml to pass, and attaches
+# the store-ready zips (usable for both local unpacked install and Chrome Web
+# Store / Edge / Firefox upload), with checksums, to a GitHub release.
 #
-# Runs when a tag like v2026.11.0.1 is pushed. The tag without its "v" becomes
-# the extension's version: browser stores need it to go up with every upload
-# and allow up to four numbers, so use the upstream version plus a fourth
-# number for Byteward's own releases.
+# The extension version is <upstream base>.<commit count on main>, e.g.
+# 2026.12.0.24428. Browser stores need it to go up with every upload and allow
+# up to four integers (0..65535), while keeping Bitwarden's 3-part base version
+# intact for the Bitwarden-Client-Version API header.
 #
-# Two jobs, so that neither holds more than it needs:
+# Running this workflow by hand from the Actions tab on main forces a release
+# even if no extension files changed since the last tag; running it on another
+# branch builds the zips as workflow artifacts without publishing.
+#
+# No job holds more than it needs:
+#   plan     decides whether there is anything to release, the version, and
+#            what to put in the release notes.
 #   build    runs npm install and the build, and therefore dependency code.
 #            Holds no token that can write anything.
+#   tests    waits for upstream's test.yml to pass on the same commit.
 #   publish  holds `contents: write` to create the release. Runs nothing but
-#            the GitHub CLI on the built zips.
+#            scripts/byteward/release.py and the GitHub CLI on the built zips.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  workflow_dispatch:
 
-# Read by default; only the job that needs more asks for it, in its own block.
+# Read by default; only the jobs that need more ask for it, in their own block.
 permissions:
   contents: read
 
-# Two releases at once would race to create the same release, so they run one
-# at a time. A running release is never cancelled part-way.
+# One release at a time, never cancelled part-way.
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
+  plan:
+    name: Decide what to release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      notes: ${{ steps.plan.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # the version counts every commit
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Plan the release
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          git fetch --no-tags --quiet https://github.com/bitwarden/clients \
+            +refs/heads/main:refs/remotes/upstream/main
+          ARGS=()
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ARGS=(--force)
+          fi
+          python3 scripts/byteward/release.py plan \
+            --github-output "$GITHUB_OUTPUT" \
+            "${ARGS[@]}"
+
   build:
     name: Build ${{ matrix.browser }}
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
     strategy:
+      fail-fast: false
       matrix:
         browser: [chrome, edge, firefox]
     steps:
@@ -49,19 +94,10 @@ jobs:
           # pull request's run could have written.
           package-manager-cache: false
 
-      - name: Set the version from the tag
+      - name: Stamp the extension version
         env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          VERSION="${TAG#v}"
-          if ! echo "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){0,3}$'; then
-            echo "::error::Tag $TAG isn't a valid extension version (up to four numbers, e.g. v2026.11.0.1)"
-            exit 1
-          fi
-          for f in apps/browser/src/manifest.json apps/browser/src/manifest.v3.json; do
-            sed -i "s/\"version\": \"[^\"]*\"/\"version\": \"$VERSION\"/" "$f"
-          done
-          echo "::notice::Version $VERSION"
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: python3 scripts/byteward/release.py stamp "$VERSION"
 
       - run: npm ci
 
@@ -71,20 +107,62 @@ jobs:
           BROWSER: ${{ matrix.browser }}
         run: npm run "dist:$BROWSER"
 
+      - name: Verify the packaged zip
+        env:
+          BROWSER: ${{ matrix.browser }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          unzip -p "apps/browser/dist/oss-dist-$BROWSER.zip" manifest.json \
+            | jq -e --arg v "$VERSION" '.version == $v' > /dev/null
+
       - uses: actions/upload-artifact@v7
         with:
           name: byteward-${{ matrix.browser }}
           path: apps/browser/dist/oss-dist-${{ matrix.browser }}.zip
           if-no-files-found: error
 
+  tests:
+    name: Wait for the tests
+    needs: plan
+    if: needs.plan.outputs.release == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      actions: read
+    steps:
+      # test.yml is upstream's and can't be called from here, so this waits for
+      # its own run on the same commit.
+      - name: Wait for test.yml to pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while :; do
+            RESULT=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?head_sha=$GITHUB_SHA&branch=main&per_page=1" \
+              --jq '.workflow_runs[0] | "\(.status) \(.conclusion) \(.html_url)"') \
+              || { echo "Couldn't read the test run; trying again."; RESULT=; }
+            case "$RESULT" in
+              "completed success "*) echo "Passed: $RESULT"; exit 0 ;;
+              "completed "*)
+                echo "::error::The tests didn't pass, so nothing was released: ${RESULT##* }. Re-run them, then re-run this."
+                exit 1
+                ;;
+            esac
+            sleep 30
+          done
+
   publish:
     name: Publish
-    needs: build
+    needs: [plan, build, tests]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write  # create the release
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v6
         with:
           pattern: byteward-*
@@ -94,12 +172,14 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        working-directory: dist
+          VERSION: ${{ needs.plan.outputs.version }}
+          RELEASE_NOTES: ${{ needs.plan.outputs.notes }}
         run: |
-          for f in oss-dist-*.zip; do mv "$f" "byteward-${f#oss-dist-}"; done
-          sha256sum ./*.zip > SHA256SUMS
-          gh release create "$TAG" ./* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Byteward browser extension ${TAG#v}" \
-            --generate-notes
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          printf '%s\n' "$RELEASE_NOTES" > "$NOTES_FILE"
+          python3 scripts/byteward/release.py publish \
+            --version "$VERSION" \
+            --sha "$GITHUB_SHA" \
+            --dist-dir dist \
+            --notes-file "$NOTES_FILE" \
+            --repo "$GITHUB_REPOSITORY"
