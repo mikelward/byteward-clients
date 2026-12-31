@@ -35,6 +35,7 @@ SKIPPED_SUBJECT_PREFIXES = (
 )
 IGNORED_DIR_PREFIXES = (
     "docs/",
+    "apps/browser/store/",
     "apps/desktop/",
     "apps/cli/",
     "apps/web/",

@@ -47,3 +47,15 @@ The same `.zip` works for local installation and for uploading to the Chrome Web
 2. In the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole),
    open **New item** (or the item's **Package** tab and **Upload new package**) and select the
    `.zip` directly.
+3. Under **Store listing > Graphic assets**, upload the committed assets (all 24-bit RGB PNGs):
+   - **Store icon (128×128):** `apps/browser/store/icons/chrome-icon128.png`
+   - **Screenshots (1280×800):** `apps/browser/store/chrome/1-vault.png`,
+     `2-new-login.png`, `3-generator.png`, and `4-duplicate-logins.png`
+   - **Promo tiles (optional):** `apps/browser/store/chrome/promo-small.png` (440×280) and
+     `apps/browser/store/chrome/promo-marquee.png` (1400×560)
+
+To regenerate the screenshots and promo tiles after UI or brand changes:
+
+```sh
+python3 scripts/byteward/generate-store-screenshots.py
+```
