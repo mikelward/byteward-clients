@@ -39,12 +39,17 @@ export class BitActionDirective {
   readonly handler = model.required<FunctionReturningAwaitable>({ alias: "bitAction" });
 
   private readonly destroyRef = inject(DestroyRef);
+  private destroyed = false;
 
   constructor(
     private buttonComponent: ButtonLikeAbstraction,
     @Optional() private validationService?: ValidationService,
     @Optional() private logService?: LogService,
-  ) {}
+  ) {
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+    });
+  }
 
   @HostListener("click")
   protected async onClick() {
@@ -61,7 +66,11 @@ export class BitActionDirective {
             this.validationService?.showError(err);
           },
         }),
-        finalize(() => (this.loading = false)),
+        finalize(() => {
+          if (!this.destroyed) {
+            this.loading = false;
+          }
+        }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe();
