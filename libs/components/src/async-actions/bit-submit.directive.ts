@@ -19,6 +19,7 @@ import { DirtyFormService } from "./dirty-form.service";
 export class BitSubmitDirective implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly dirtyFormService = inject(DirtyFormService);
+  private destroyed = false;
 
   private _loading$ = new BehaviorSubject<boolean>(false);
   private _disabled$ = new BehaviorSubject<boolean>(false);
@@ -35,6 +36,11 @@ export class BitSubmitDirective implements OnInit {
     @Optional() validationService?: ValidationService,
     @Optional() logService?: LogService,
   ) {
+    // Register before takeUntilDestroyed() so teardown does not emit to destroyed children.
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+    });
+
     formGroupDirective.ngSubmit
       .pipe(
         filter(() => !this.disabled),
@@ -58,7 +64,11 @@ export class BitSubmitDirective implements OnInit {
       )
       .subscribe({
         next: () => (this.loading = false),
-        complete: () => (this.loading = false),
+        complete: () => {
+          if (!this.destroyed) {
+            this.loading = false;
+          }
+        },
       });
   }
 

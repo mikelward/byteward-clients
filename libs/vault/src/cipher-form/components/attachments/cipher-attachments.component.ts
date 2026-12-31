@@ -4,7 +4,6 @@ import { CommonModule } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   effect,
   inject,
   input,
@@ -20,7 +19,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from "@angular/forms";
-import { firstValueFrom, of, switchMap } from "rxjs";
+import { Subject, firstValueFrom, of, switchMap, takeUntil } from "rxjs";
 
 import { JslibModule } from "@bitwarden/angular/jslib.module";
 import { ApiService } from "@bitwarden/common/abstractions/api.service";
@@ -135,7 +134,6 @@ export class CipherAttachmentsComponent {
 
   private cipherDomain: Cipher | null = null;
   private activeUserId: UserId | null = null;
-  private readonly destroyRef = inject(DestroyRef);
   private readonly cipherAuthorizationService = inject(CipherAuthorizationService);
 
   constructor(
@@ -181,18 +179,24 @@ export class CipherAttachmentsComponent {
     });
 
     // Sync bitSubmit loading/disabled state with submitBtn
-    effect(() => {
+    effect((onCleanup) => {
       const bitSubmit = this.bitSubmit();
       const btn = this.submitBtn();
       if (!bitSubmit || !btn) {
         return;
       }
 
-      bitSubmit.loading$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((loading) => {
+      const cleanup$ = new Subject<void>();
+      onCleanup(() => {
+        cleanup$.next();
+        cleanup$.complete();
+      });
+
+      bitSubmit.loading$.pipe(takeUntil(cleanup$)).subscribe((loading) => {
         btn.loading.set(loading);
       });
 
-      bitSubmit.disabled$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((disabled) => {
+      bitSubmit.disabled$.pipe(takeUntil(cleanup$)).subscribe((disabled) => {
         btn.disabled.set(disabled);
       });
     });
