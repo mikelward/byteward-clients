@@ -53,6 +53,8 @@ The same `.zip` works for local installation and for uploading to the Chrome Web
      `2-new-login.png`, `3-generator.png`, and `4-duplicate-logins.png`
    - **Promo tiles (optional):** `apps/browser/store/chrome/promo-small.png` (440×280) and
      `apps/browser/store/chrome/promo-marquee.png` (1400×560)
+4. Under **Privacy practices**, set the privacy policy URL to
+   `https://mikelward.github.io/byteward-clients/privacy` (served from `docs/privacy.md`).
 
 To regenerate the screenshots and promo tiles after UI or brand changes:
 
