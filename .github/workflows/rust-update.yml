@@ -7,10 +7,6 @@ name: rust-update
 # Byteward doesn't ship the desktop app, but its Rust checks run here, and
 # RustSec advisories fail them until the crates they name are updated.
 #
-# Pinned to a reviewed commit, unlike the fleet's other consumers, because
-# this is a password manager: a change to rust-update reaches this repository
-# only when someone reads it and moves the pin.
-#
 # Setup, once:
 #   - Create an environment named `update` holding UPDATE_APP_ID and
 #     UPDATE_APP_PRIVATE_KEY, and install that GitHub App on this repository.
@@ -34,7 +30,7 @@ concurrency:
 
 jobs:
   update:
-    uses: mikelward/rust-update/.github/workflows/rust-update.yml@a03ac718f24faea19d8738f85c30889097cd974a # main, 2026-12-30
+    uses: mikelward/rust-update/.github/workflows/rust-update.yml@main
     permissions:
       contents: write
       pull-requests: write
